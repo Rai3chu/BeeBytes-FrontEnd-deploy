@@ -1,8 +1,9 @@
 import Login from "./components/Login";
 import Hub from "./components/Hub";
+import NewsPage from "./components/NewsPage";
 
 function App() {
-    return <Hub/>;
+    return <NewsPage/>;
 }
 
 export default App;

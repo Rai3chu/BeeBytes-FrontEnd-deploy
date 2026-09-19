@@ -277,7 +277,7 @@ function Login() {
                 <div className="hive-caption">
                     <h2>Sua colônia de dados</h2>
                     <p>
-                        Cada célula é um projeto. Passe o mouse pelo favo — a
+                        Cada célula é um projeto. Passe o mouse pelo favo...
                         operária está sempre em movimento.
                     </p>
                 </div>

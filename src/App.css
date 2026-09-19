@@ -6,14 +6,13 @@
 }
 
 body {
-    background-color: #0b0b0b;
-    background: radial-gradient(circle at 50% 100%, #493807 0%, #161515 70%);
     color: #ffffff;
     min-height: 100vh;
     display: flex;
     align-items: center;
     justify-content: center;
     overflow: hidden;
+    background: radial-gradient(circle at 50% 40%, #22222b 0%, #131317 50%, #08080a 100%);
 }
 
 
@@ -21,9 +20,7 @@ body {
 .stage {
     display: grid;
     grid-template-columns: 420px 520px;
-
     background: #171717;
-
     border: 1px solid #ffb700;
     border-radius: 20px;
 
@@ -32,7 +29,6 @@ body {
         0 0 15px rgba(255, 183, 0, 0.15);
 
     overflow: hidden;
-
     max-width: 950px;
     width: 92vw;
 
