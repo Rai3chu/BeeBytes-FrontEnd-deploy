@@ -3,7 +3,7 @@ import Hub from "./components/Hub";
 import NewsPage from "./components/NewsPage";
 
 function App() {
-    return <NewsPage/>;
+    return <Hub/>;
 }
 
 export default App;

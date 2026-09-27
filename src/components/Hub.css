@@ -23,6 +23,8 @@
 body {
   margin: 0;
   min-height: 100vh;
+  overflow-x: hidden;
+  overflow-y: auto; /* Garante a rolagem vertical */
   background: radial-gradient(circle at 50% 30%, #22222b 0%, #131317 55%, #08080a 100%);
   background-attachment: fixed;
   color: var(--color-text-main);
@@ -105,9 +107,9 @@ header {
   display: flex;
   flex-direction: column;
   align-items: center;
-  width: 100vw;
+  width: 100%; /* Alterado de 100vw para 100% para evitar barra lateral indesejada */
   min-height: 100vh;
-  padding-top: 130px;
+  padding-top: 150px; /* Aumentado para dar o espaçamento adequado abaixo do header fixo */
   padding-bottom: 50px;
 }
 
@@ -139,7 +141,6 @@ header {
   padding: 2.5rem 3rem;
   justify-content: center;
   align-items: center;
- 
 }
 
 .welcome-overlay {
@@ -481,6 +482,10 @@ header {
     padding: 0.75rem 1.25rem;
   }
   
+  .hub-container {
+    padding-top: 130px;
+  }
+
   .itens-hub ul {
     gap: 1rem;
   }
@@ -492,4 +497,160 @@ header {
   .welcome-hero {
     padding: 1.5rem;
   }
+}
+
+/* BARRA DE AÇÕES (PESQUISA + BOTÃO DE CRIAR) */
+.search-and-actions {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  width: 100%;
+  max-width: 850px;
+}
+
+.search-and-actions .search-box {
+  flex: 1;
+}
+
+.btn-create-project {
+  padding: 0.75rem 1.25rem;
+  background-color: var(--color-primary);
+  color: #121212;
+  font-weight: 700;
+  font-size: 0.95rem;
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 0 15px var(--color-primary-glow);
+  transition: transform 0.2s, background-color 0.2s, box-shadow 0.2s;
+}
+
+.btn-create-project:hover {
+  background-color: #ffd000;
+  transform: translateY(-2px);
+  box-shadow: 0 0 20px rgba(255, 183, 0, 0.5);
+}
+
+/* FORMULÁRIO DENTRO DO MODAL */
+.modal-content.modal-create {
+  max-width: 650px;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.create-project-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.form-group label {
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+  font-weight: 600;
+}
+
+.form-group input,
+.form-group textarea,
+.form-group select {
+  width: 100%;
+  padding: 0.75rem;
+  background-color: var(--color-bg-input);
+  color: #ffffff;
+  border: 1px solid rgba(255, 183, 0, 0.3);
+  border-radius: 10px;
+  font-size: 0.95rem;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.form-group input:focus,
+.form-group textarea:focus,
+.form-group select:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 10px var(--color-primary-glow);
+}
+
+.form-group textarea {
+  resize: vertical;
+}
+
+.btn-cancel {
+  padding: 0.75rem 1.25rem;
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: var(--color-text-muted);
+  border-radius: 10px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-cancel:hover {
+  background: rgba(255, 255, 255, 0.05);
+  color: #ffffff;
+}
+
+.form-error-msg {
+  color: #ff5555;
+  background: rgba(255, 85, 85, 0.1);
+  border: 1px solid rgba(255, 85, 85, 0.3);
+  padding: 0.6rem 1rem;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  margin: 0;
+}
+
+/* RESPONSIVIDADE */
+@media (max-width: 600px) {
+  .search-and-actions {
+    flex-direction: column;
+  }
+  
+  .btn-create-project {
+    width: 100%;
+  }
+}
+
+/* GRELHA PARA CHECKBOXES E RADIOS DOS ENUMS */
+.checkbox-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 0.6rem;
+  background-color: var(--color-bg-input, #18181b);
+  padding: 0.85rem;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 183, 0, 0.25);
+  max-height: 160px;
+  overflow-y: auto;
+}
+
+.checkbox-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  font-size: 0.85rem;
+  color: #ffffff;
+  user-select: none;
+}
+
+.checkbox-item input[type="checkbox"],
+.checkbox-item input[type="radio"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--color-primary, #ffb700);
+  cursor: pointer;
+}
+
+.checkbox-item:hover span {
+  color: var(--color-primary, #ffb700);
 }
