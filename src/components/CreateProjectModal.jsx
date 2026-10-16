@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { fetchProjetoEnums, criarProjeto } from '../services/api';
 
 // Função auxiliar para formatar ENUM puro para texto bonito
 // Exemplo: "SPRING_BOOT" -> "Spring Boot", "FRONT_END" -> "Front End"
@@ -11,13 +12,23 @@ function formatEnumLabel(value) {
     .join(' ');
 }
 
+function getCurrentUserId() {
+  try {
+    const user = JSON.parse(localStorage.getItem('user') || 'null');
+    return user?.id ?? 1;
+  } catch {
+    return 1;
+  }
+}
+
 export default function CreateProjectModal({ isOpen, onClose, onProjectCreated }) {
   const [formData, setFormData] = useState({
     nomeProjeto: '',
     tipoProjeto: '',
     descricao: '',
     tecnologias: [],
-    idCriador: 1 // Ajuste conforme seu sistema de autenticação
+    idCriador: getCurrentUserId(),
+    statusProjeto: 'EM_ANDAMENTO',
   });
 
   const [typesList, setTypesList] = useState([]);
@@ -30,6 +41,7 @@ export default function CreateProjectModal({ isOpen, onClose, onProjectCreated }
   // Busca os Enums puros do Back-End ao abrir o modal
   useEffect(() => {
     if (isOpen) {
+      setFormData((prev) => ({ ...prev, idCriador: getCurrentUserId() }));
       fetchEnums();
     }
   }, [isOpen]);
@@ -37,12 +49,9 @@ export default function CreateProjectModal({ isOpen, onClose, onProjectCreated }
   const fetchEnums = async () => {
     setLoadingEnums(true);
     try {
-      const response = await fetch('http://localhost:8080/api/projetos/enums');
-      if (!response.ok) throw new Error('Erro ao buscar enums');
-
-      const data = await response.json();
-      setTypesList(data.tipos || []);
-      setTechList(data.tecnologias || []);
+      const data = await fetchProjetoEnums();
+      setTypesList(data?.tipos || []);
+      setTechList(data?.tecnologias || []);
     } catch (err) {
       console.error('Erro ao buscar Enums do Back:', err);
       setError('Erro ao carregar opções do servidor.');
@@ -85,18 +94,16 @@ export default function CreateProjectModal({ isOpen, onClose, onProjectCreated }
     setError('');
 
     try {
-      const response = await fetch('http://localhost:8080/api/projetos/cadastroprojeto', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData)
-      });
+      const payload = {
+        nomeProjeto: formData.nomeProjeto.trim(),
+        descricao: formData.descricao.trim(),
+        idCriador: Number(formData.idCriador) || getCurrentUserId(),
+        tipoProjeto: formData.tipoProjeto,
+        tecnologias: formData.tecnologias,
+        statusProjeto: formData.statusProjeto || 'EM_ANDAMENTO',
+      };
 
-      if (!response.ok) {
-        const errorText = await response.text();
-        throw new Error(errorText || 'Erro ao cadastrar projeto.');
-      }
-
-      const projetoSalvo = await response.json();
+      const projetoSalvo = await criarProjeto(payload);
       onProjectCreated(projetoSalvo);
 
       setFormData({
@@ -104,7 +111,8 @@ export default function CreateProjectModal({ isOpen, onClose, onProjectCreated }
         tipoProjeto: '',
         descricao: '',
         tecnologias: [],
-        idCriador: 1
+        idCriador: getCurrentUserId(),
+        statusProjeto: 'EM_ANDAMENTO',
       });
       onClose();
     } catch (err) {

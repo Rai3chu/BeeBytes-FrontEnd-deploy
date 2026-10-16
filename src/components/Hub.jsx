@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import './Hub.css';
 import perfil from '../assets/manuel.png';
 import CreateProjectModal from './CreateProjectModal';
+import { fetchProjetos, fetchProjetoEnums } from '../services/api';
 
 // Função para formatar os Enums vindos do Back-End =
 export const formatEnum = (text) => {
@@ -43,15 +44,12 @@ export default function Hub() {
   const carregarProjetos = async () => {
     try {
       setIsLoading(true);
-      const response = await fetch('http://localhost:8080/api/projetos');
-      if (!response.ok) throw new Error('Erro ao carregar lista de projetos.');
-
-      const data = await response.json();
-      // Trata paginação do Spring Data ou lista direta
-      const lista = data.content ? data.content : data;
-      setProjects(lista);
+      const response = await fetchProjetos(currentPage - 1, itemsPerPage);
+      const lista = response?.content ?? response?.content ?? response ?? [];
+      setProjects(Array.isArray(lista) ? lista : []);
     } catch (err) {
       console.error('Erro ao listar projetos:', err);
+      setProjects([]);
     } finally {
       setIsLoading(false);
     }
@@ -60,7 +58,7 @@ export default function Hub() {
   // Carrega ao montar a tela
   useEffect(() => {
     carregarProjetos();
-  }, []);
+  }, [currentPage]);
 
   // Reseta a página ao pesquisar
   useEffect(() => {
@@ -98,24 +96,6 @@ export default function Hub() {
 
   return (
     <div className="hub-container">
-      <header>
-        <div className="logo-hub">
-          <h1>BeeBytes</h1>
-        </div>
-        <nav className="itens-hub">
-          <ul>
-            <li><a href="#projetos">Projetos</a></li>
-            <li><a href="#noticias">Notícias</a></li>
-            <li><a href="#configuracoes">Configurações</a></li>
-            <li>
-              <a href="#perfil">
-                <img src={perfil} alt="Perfil" />
-              </a>
-            </li>
-          </ul>
-        </nav>
-      </header>
-
       <div className="hub-content">
         <section className="welcome-section">
           <div className="welcome-hero">
@@ -156,7 +136,7 @@ export default function Hub() {
             currentProjects.map((project) => (
               <article 
                 className="project-card" 
-                key={project.idProjeto || Math.random()}
+                key={project.idProjeto || `${project.nomeProjeto}-${Math.random()}`}
                 onClick={() => setSelectedProject(project)}
                 style={{ cursor: 'pointer' }}
               >
@@ -171,7 +151,7 @@ export default function Hub() {
 
                 <div className="card-tags">
                   {Array.isArray(project.tecnologias) && project.tecnologias.map((tag, index) => (
-                    <span className="tag" key={index}>{formatEnum(tag)}</span>
+                    <span className="tag" key={`${project.idProjeto}-${tag}-${index}`}>{formatEnum(tag)}</span>
                   ))}
                 </div>
 
@@ -252,7 +232,7 @@ export default function Hub() {
                 <span className="modal-label">Tecnologias Envolvidas:</span>
                 <div className="card-tags">
                   {Array.isArray(selectedProject.tecnologias) && selectedProject.tecnologias.map((tag, index) => (
-                    <span className="tag" key={index}>{formatEnum(tag)}</span>
+                    <span className="tag" key={`${selectedProject.idProjeto}-modal-${tag}-${index}`}>{formatEnum(tag)}</span>
                   ))}
                 </div>
               </div>

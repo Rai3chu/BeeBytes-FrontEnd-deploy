@@ -1,16 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { login, cadastrar } from "../services/api";
+import { login, cadastrar, setAuthSession } from "../services/api";
 
 function Login() {
     const hiveSvgRef = useRef(null);
-
-    // Inicia diretamente no modo de cadastro
     const [isRegistering, setIsRegistering] = useState(true);
-
     const [email, setEmail] = useState("");
     const [senha, setSenha] = useState("");
     const [nome, setNome] = useState("");
-
     const [loading, setLoading] = useState(false);
 
     async function handleLogin(e) {
@@ -18,13 +14,8 @@ function Login() {
         setLoading(true);
 
         try {
-            const data = await login(email, senha);
-            console.log("Resposta do login:", data);
-
-            if (data.token) {
-                localStorage.setItem("token", data.token);
-            }
-
+            const data = await login(email.trim(), senha);
+            setAuthSession(data);
             alert("Login realizado com sucesso!");
         } catch (error) {
             console.error("Erro no login:", error);
@@ -39,13 +30,8 @@ function Login() {
         setLoading(true);
 
         try {
-            const data = await cadastrar(nome, email, senha);
-            console.log("Resposta do cadastro:", data);
-
-            if (data.token) {
-                localStorage.setItem("token", data.token);
-            }
-
+            const data = await cadastrar(nome.trim(), email.trim(), senha);
+            setAuthSession(data);
             alert("Cadastro realizado com sucesso!");
 
             setIsRegistering(false);
@@ -93,12 +79,8 @@ function Login() {
                 const y = row * vertOffset;
 
                 const poly = document.createElementNS(svgNS, "polygon");
-                poly.setAttribute(
-                    "points",
-                    hexPoints(x, y, hexSize - 2)
-                );
+                poly.setAttribute("points", hexPoints(x, y, hexSize - 2));
                 poly.setAttribute("class", "hexcell");
-
                 hiveSvg.appendChild(poly);
             }
         }
