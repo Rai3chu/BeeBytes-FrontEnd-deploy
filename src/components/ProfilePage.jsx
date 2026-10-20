@@ -1,86 +1,216 @@
-import { useEffect, useMemo, useState } from 'react';
-import { atualizarPerfil, alterarSenha, getUsuarioById } from '../services/api';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  editarUsuario,
+  atualizarFoto,
+  alterarSenha,
+  getUsuarioById,
+  urlImagem,
+} from '../services/api';
 
-const DEFAULT_AVATAR = 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=300&q=80';
+const DEFAULT_AVATAR =
+  'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=300&q=80';
 
-export default function ProfilePage() {
-  const currentUser = useMemo(() => {
-    try {
-      return JSON.parse(localStorage.getItem('user') || 'null') || {};
-    } catch {
-      return {};
-    }
-  }, []);
+const TIPOS_PERMITIDOS = ['image/jpeg', 'image/png'];
+const TAMANHO_MAXIMO = 5 * 1024 * 1024; // 5 MB
 
-  const [user, setUser] = useState({
-    id: currentUser.id || 1,
-    nome: currentUser.nome || '',
-    email: currentUser.email || '',
-    descricao: '',
-    fotoPerfil: DEFAULT_AVATAR,
-    linkGithub: '',
-  });
+const VAZIO = {
+  id: null,
+  nome: '',
+  email: '',
+  descricao: '',
+  fotoPerfil: '',
+  linkGithub: '',
+};
+
+const lerUsuarioLocal = () => {
+  try {
+    return JSON.parse(localStorage.getItem('user') || 'null') || {};
+  } catch {
+    return {};
+  }
+};
+
+// atualiza o localStorage e avisa o AppShell (avatar do header)
+function sincronizarUsuarioLocal(dados) {
+  localStorage.setItem('user', JSON.stringify(dados));
+  window.dispatchEvent(new Event('auth:change'));
+}
+
+// aceita só links http(s) (evita "javascript:" e similares)
+function normalizarLink(link) {
+  if (!link) return '';
+  const texto = link.trim();
+  if (!texto) return '';
+  const comProtocolo = /^https?:\/\//i.test(texto) ? texto : `https://${texto}`;
+  try {
+    const url = new URL(comProtocolo);
+    return ['http:', 'https:'].includes(url.protocol) ? url.href : '';
+  } catch {
+    return '';
+  }
+}
+
+const paraPerfil = (data) => ({
+  id: data?.id ?? null,
+  nome: data?.nome ?? '',
+  email: data?.email ?? '',
+  descricao: data?.descricao ?? '',
+  fotoPerfil: data?.fotoPerfil ?? '',
+  linkGithub: data?.linkGithub ?? '',
+});
+
+/**
+ * Props:
+ *  - userId: id do usuário a exibir. Se omitido, mostra o perfil do usuário logado.
+ *  - onVoltar: (opcional) mostra um botão "Voltar" ao ver o perfil de outra pessoa.
+ */
+export default function ProfilePage({ userId = null, onVoltar }) {
+  const currentUser = useMemo(lerUsuarioLocal, []);
+  const targetId = userId ?? currentUser.id;
+
+  // só controla o que a tela mostra; a permissão de verdade é validada no back-end
+  const isOwner = targetId != null && String(targetId) === String(currentUser.id);
+
+  const [perfil, setPerfil] = useState(VAZIO); // dados salvos
+  const [form, setForm] = useState(VAZIO);     // rascunho durante a edição
+  const [editing, setEditing] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [erroCarregar, setErroCarregar] = useState('');
+
   const [saving, setSaving] = useState(false);
   const [savingSenha, setSavingSenha] = useState(false);
-  const [message, setMessage] = useState('');
+  const [messagePerfil, setMessagePerfil] = useState('');
+  const [messageSenha, setMessageSenha] = useState('');
   const [senhaAtual, setSenhaAtual] = useState('');
   const [novaSenha, setNovaSenha] = useState('');
 
+  // foto escolhida no computador (ainda não enviada)
+  const [arquivoFoto, setArquivoFoto] = useState(null);
+  const [preview, setPreview] = useState('');
+  const inputFotoRef = useRef(null);
+
   useEffect(() => {
-    const loadUser = async () => {
-      if (!user.id) return;
+    let cancelado = false;
+
+    const carregar = async () => {
+      if (targetId == null) {
+        setErroCarregar('Usuário não identificado.');
+        setLoading(false);
+        return;
+      }
       try {
         setLoading(true);
-        const data = await getUsuarioById(user.id);
-        setUser((prev) => ({
-          ...prev,
-          id: data?.id ?? prev.id,
-          nome: data?.nome ?? prev.nome,
-          email: data?.email ?? prev.email,
-          descricao: data?.descricao ?? '',
-          fotoPerfil: data?.fotoPerfil || DEFAULT_AVATAR,
-          linkGithub: data?.linkGithub ?? '',
-        }));
+        setErroCarregar('');
+        const data = await getUsuarioById(targetId);
+        if (cancelado) return;
+
+        const carregado = paraPerfil(data);
+        setPerfil(carregado);
+
+        if (isOwner) {
+          sincronizarUsuarioLocal({
+            id: carregado.id,
+            nome: carregado.nome,
+            email: carregado.email,
+            fotoPerfil: carregado.fotoPerfil,
+          });
+        }
       } catch (error) {
-        console.error('Erro ao buscar usuário:', error);
+        if (!cancelado) setErroCarregar(error.message || 'Erro ao carregar o perfil.');
       } finally {
-        setLoading(false);
+        if (!cancelado) setLoading(false);
       }
     };
 
-    loadUser();
-  }, [user.id]);
+    carregar();
+    return () => {
+      cancelado = true;
+    };
+  }, [targetId, isOwner]);
+
+  // libera a URL temporária do preview
+  useEffect(() => {
+    return () => {
+      if (preview) URL.revokeObjectURL(preview);
+    };
+  }, [preview]);
+
+  const limparRascunhos = () => {
+    setArquivoFoto(null);
+    setPreview('');
+    setSenhaAtual('');
+    setNovaSenha('');
+    setMessagePerfil('');
+    setMessageSenha('');
+  };
+
+  const iniciarEdicao = () => {
+    limparRascunhos();
+    setForm(perfil);
+    setEditing(true);
+  };
+
+  const cancelarEdicao = () => {
+    limparRascunhos();
+    setEditing(false);
+  };
 
   const handleChange = (event) => {
     const { name, value } = event.target;
-    setUser((prev) => ({ ...prev, [name]: value }));
+    setForm((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handleEscolherFoto = (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = ''; // permite escolher o mesmo arquivo de novo
+    if (!file) return;
+
+    if (!TIPOS_PERMITIDOS.includes(file.type)) {
+      setMessagePerfil('Escolha uma imagem JPG ou PNG.');
+      return;
+    }
+    if (file.size > TAMANHO_MAXIMO) {
+      setMessagePerfil('A imagem deve ter no máximo 5 MB.');
+      return;
+    }
+
+    setMessagePerfil('');
+    setArquivoFoto(file);
+    setPreview(URL.createObjectURL(file));
   };
 
   const handleSave = async (event) => {
     event.preventDefault();
     setSaving(true);
-    setMessage('');
+    setMessagePerfil('');
 
     try {
-      const payload = {
-        nome: user.nome,
-        email: user.email,
-        descricao: user.descricao,
-        fotoPerfil: user.fotoPerfil,
-        linkGithub: user.linkGithub,
-      };
+      let atualizado = await editarUsuario(perfil.id, {
+        nome: form.nome,
+        email: form.email,
+        descricao: form.descricao,
+        linkGithub: form.linkGithub,
+      });
 
-      const data = await atualizarPerfil(user.id, payload);
-      localStorage.setItem('user', JSON.stringify({
-        id: data?.id ?? user.id,
-        nome: data?.nome ?? user.nome,
-        email: data?.email ?? user.email,
-      }));
-      setMessage('Perfil atualizado com sucesso!');
-      window.dispatchEvent(new Event('auth:change'));
+      if (arquivoFoto) {
+        atualizado = await atualizarFoto(perfil.id, arquivoFoto);
+      }
+
+      const novo = paraPerfil(atualizado);
+      setPerfil(novo);
+      sincronizarUsuarioLocal({
+        id: novo.id,
+        nome: novo.nome,
+        email: novo.email,
+        fotoPerfil: novo.fotoPerfil,
+      });
+
+      setArquivoFoto(null);
+      setPreview('');
+      setEditing(false);
+      setMessagePerfil('Perfil atualizado com sucesso!');
     } catch (error) {
-      setMessage(error.message || 'Erro ao atualizar perfil.');
+      setMessagePerfil(error.message || 'Erro ao atualizar perfil.');
     } finally {
       setSaving(false);
     }
@@ -89,94 +219,195 @@ export default function ProfilePage() {
   const handleSenha = async (event) => {
     event.preventDefault();
     setSavingSenha(true);
-    setMessage('');
+    setMessageSenha('');
 
     try {
       if (!senhaAtual || !novaSenha) {
         throw new Error('Preencha a senha atual e a nova senha.');
       }
 
-      await alterarSenha(user.id, senhaAtual, novaSenha);
-      setMessage('Senha alterada com sucesso!');
+      await alterarSenha(perfil.id, senhaAtual, novaSenha);
+      setMessageSenha('Senha alterada com sucesso!');
       setSenhaAtual('');
       setNovaSenha('');
     } catch (error) {
-      setMessage(error.message || 'Erro ao alterar senha.');
+      setMessageSenha(error.message || 'Erro ao alterar senha.');
     } finally {
       setSavingSenha(false);
     }
   };
 
+  // ---------- estados de carregamento / erro ----------
+
+  if (loading) {
+    return (
+      <div className="nav-panel">
+        <p className="form-message">Carregando perfil...</p>
+      </div>
+    );
+  }
+
+  if (erroCarregar) {
+    return (
+      <div className="nav-panel">
+        <div className="section-card">
+          <p className="form-message">{erroCarregar}</p>
+          {onVoltar && (
+            <div className="form-actions">
+              <button type="button" className="secondary-btn" onClick={onVoltar}>
+                Voltar
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  const avatarSrc = (editing && preview) || urlImagem(perfil.fotoPerfil) || DEFAULT_AVATAR;
+  const githubUrl = normalizarLink(perfil.linkGithub);
+
   return (
     <div className="nav-panel">
+      {/* ===== Cabeçalho do perfil (igual para qualquer usuário) ===== */}
       <div className="profile-summary section-card">
-        <img className="profile-avatar" src={user.fotoPerfil || DEFAULT_AVATAR} alt="Perfil" />
+        <img className="profile-avatar" src={avatarSrc} alt={`Foto de ${perfil.nome || 'usuário'}`} />
+
         <div className="profile-meta">
-          <h2>{user.nome || 'Usuário'}</h2>
-          <p>{user.email || 'Sem e-mail'}</p>
+          <h2>{perfil.nome || 'Usuário'}</h2>
+          {isOwner && perfil.email && <p>{perfil.email}</p>}
+          {githubUrl && (
+            <a className="profile-link" href={githubUrl} target="_blank" rel="noopener noreferrer">
+              GitHub
+            </a>
+          )}
+        </div>
+
+        <div className="profile-actions">
+          {isOwner && !editing && (
+            <button type="button" className="primary-btn" onClick={iniciarEdicao}>
+              Editar perfil
+            </button>
+          )}
+          {!isOwner && onVoltar && (
+            <button type="button" className="secondary-btn" onClick={onVoltar}>
+              Voltar
+            </button>
+          )}
         </div>
       </div>
 
-      <div className="section-card">
-        <form onSubmit={handleSave} className="profile-form">
-          <div className="field">
-            <label htmlFor="nome">Nome</label>
-            <input id="nome" name="nome" value={user.nome} onChange={handleChange} />
+      {/* ===== Modo visualização ===== */}
+      {!editing && (
+        <>
+          {messagePerfil && <p className="form-message">{messagePerfil}</p>}
+
+          <div className="section-card">
+            <h3 className="profile-section-title">Sobre</h3>
+            <p className="profile-about">
+              {perfil.descricao ||
+                (isOwner
+                  ? 'Você ainda não escreveu uma descrição. Clique em "Editar perfil" para adicionar.'
+                  : 'Este usuário ainda não escreveu uma descrição.')}
+            </p>
+          </div>
+        </>
+      )}
+
+      {/* ===== Modo edição (somente o dono) ===== */}
+      {isOwner && editing && (
+        <>
+          <div className="section-card">
+            <form onSubmit={handleSave} className="profile-form">
+              <div className="field">
+                <label htmlFor="nome">Nome</label>
+                <input id="nome" name="nome" value={form.nome} onChange={handleChange} />
+              </div>
+
+              <div className="field">
+                <label htmlFor="email">E-mail</label>
+                <input id="email" name="email" type="email" value={form.email} onChange={handleChange} />
+              </div>
+
+              <div className="field" style={{ gridColumn: '1 / -1' }}>
+                <label>Foto de perfil</label>
+                <input
+                  ref={inputFotoRef}
+                  type="file"
+                  accept="image/png,image/jpeg"
+                  onChange={handleEscolherFoto}
+                  hidden
+                />
+                <div className="foto-actions">
+                  <button
+                    type="button"
+                    className="secondary-btn"
+                    onClick={() => inputFotoRef.current?.click()}
+                  >
+                    Escolher imagem
+                  </button>
+                  {arquivoFoto && (
+                    <span className="foto-nome">{arquivoFoto.name} (será enviada ao salvar)</span>
+                  )}
+                </div>
+              </div>
+
+              <div className="field" style={{ gridColumn: '1 / -1' }}>
+                <label htmlFor="descricao">Descrição</label>
+                <textarea id="descricao" name="descricao" value={form.descricao} onChange={handleChange} />
+              </div>
+
+              <div className="field" style={{ gridColumn: '1 / -1' }}>
+                <label htmlFor="linkGithub">GitHub</label>
+                <input id="linkGithub" name="linkGithub" value={form.linkGithub} onChange={handleChange} />
+              </div>
+
+              <div className="form-actions" style={{ gridColumn: '1 / -1' }}>
+                <button type="button" className="secondary-btn" onClick={cancelarEdicao} disabled={saving}>
+                  Cancelar
+                </button>
+                <button type="submit" className="primary-btn" disabled={saving}>
+                  {saving ? 'Salvando...' : 'Salvar perfil'}
+                </button>
+              </div>
+            </form>
+
+            {messagePerfil && <p className="form-message">{messagePerfil}</p>}
           </div>
 
-          <div className="field">
-            <label htmlFor="email">E-mail</label>
-            <input id="email" name="email" type="email" value={user.email} onChange={handleChange} />
-          </div>
+          <div className="section-card" style={{ marginTop: '1.5rem' }}>
+            <h3 className="profile-section-title">Alterar senha</h3>
+            <form onSubmit={handleSenha} className="settings-form">
+              <div className="field">
+                <label htmlFor="senhaAtual">Senha atual</label>
+                <input
+                  id="senhaAtual"
+                  type="password"
+                  value={senhaAtual}
+                  onChange={(e) => setSenhaAtual(e.target.value)}
+                />
+              </div>
 
-          <div className="field" style={{ gridColumn: '1 / -1' }}>
-            <label htmlFor="fotoPerfil">URL da foto</label>
-            <input id="fotoPerfil" name="fotoPerfil" value={user.fotoPerfil} onChange={handleChange} />
-          </div>
+              <div className="field">
+                <label htmlFor="novaSenha">Nova senha</label>
+                <input
+                  id="novaSenha"
+                  type="password"
+                  value={novaSenha}
+                  onChange={(e) => setNovaSenha(e.target.value)}
+                />
+              </div>
 
-          <div className="field" style={{ gridColumn: '1 / -1' }}>
-            <label htmlFor="descricao">Descrição</label>
-            <textarea id="descricao" name="descricao" value={user.descricao} onChange={handleChange} />
-          </div>
+              <div className="form-actions" style={{ gridColumn: '1 / -1' }}>
+                <button type="submit" className="primary-btn" disabled={savingSenha}>
+                  {savingSenha ? 'Alterando...' : 'Alterar senha'}
+                </button>
+              </div>
+            </form>
 
-          <div className="field" style={{ gridColumn: '1 / -1' }}>
-            <label htmlFor="linkGithub">GitHub</label>
-            <input id="linkGithub" name="linkGithub" value={user.linkGithub} onChange={handleChange} />
+            {messageSenha && <p className="form-message">{messageSenha}</p>}
           </div>
-
-          <div className="form-actions" style={{ gridColumn: '1 / -1' }}>
-            <button type="submit" className="primary-btn" disabled={saving || loading}>
-              {saving ? 'Salvando...' : 'Salvar perfil'}
-            </button>
-          </div>
-        </form>
-      </div>
-
-      <div className="section-card" style={{ marginTop: '1.5rem' }}>
-        <h3 style={{ marginBottom: '1rem' }}>Alterar senha</h3>
-        <form onSubmit={handleSenha} className="settings-form">
-          <div className="field">
-            <label htmlFor="senhaAtual">Senha atual</label>
-            <input id="senhaAtual" type="password" value={senhaAtual} onChange={(e) => setSenhaAtual(e.target.value)} />
-          </div>
-
-          <div className="field">
-            <label htmlFor="novaSenha">Nova senha</label>
-            <input id="novaSenha" type="password" value={novaSenha} onChange={(e) => setNovaSenha(e.target.value)} />
-          </div>
-
-          <div className="form-actions" style={{ gridColumn: '1 / -1' }}>
-            <button type="submit" className="primary-btn" disabled={savingSenha}>
-              {savingSenha ? 'Alterando...' : 'Alterar senha'}
-            </button>
-          </div>
-        </form>
-      </div>
-
-      {message && (
-        <div className="section-card" style={{ marginTop: '1rem', color: '#ffb700' }}>
-          {message}
-        </div>
+        </>
       )}
     </div>
   );

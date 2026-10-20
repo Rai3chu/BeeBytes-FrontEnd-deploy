@@ -16,6 +16,10 @@
     --text: #f5f5f5;
     --text-soft: #d0d0d0;
     --muted: #9ca3af;
+
+    --topbar-top: 20px;      /* distância do topo da tela */
+    --topbar-height: 76px;   /* altura aproximada da barra */
+    --topbar-gap: 2rem;      /* vão entre a barra e o conteúdo */
 }
 
 html {
@@ -55,16 +59,25 @@ textarea {
 }
 
 .topbar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 1.1rem 2rem;
-    background: rgba(20, 20, 25, 0.9);
-    border-bottom: 1px solid rgba(255, 183, 0, 0.18);
-    position: sticky;
-    top: 0;
-    z-index: 20;
-    backdrop-filter: blur(10px);
+  position: fixed;
+  top: var(--topbar-top);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1000;
+ 
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+ 
+  width: calc(100% - 4rem);
+  max-width: 1200px;
+  padding: 0.9rem 2rem;
+ 
+  background: rgba(20, 20, 25, 0.95);
+  border: 1px solid var(--amber);
+  border-radius: 20px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.9), 0 0 20px rgba(255, 183, 0, 0.12);
+  backdrop-filter: blur(10px);
 }
 
 .logo-hub {
@@ -131,7 +144,7 @@ textarea {
 .nav-panel {
     max-width: 1200px;
     margin: 0 auto;
-    padding: 2rem 1.25rem 3rem;
+    padding: 0 1.25rem 3rem ;
 }
 
 .section-card {
@@ -450,12 +463,12 @@ textarea {
     }
 
     .topbar nav {
-        gap: 0.7rem;
-        flex-wrap: wrap;
+        width: calc(100% - 2rem);
+        padding: 0.75rem 1.25rem;
     }
 
     .nav-panel {
-        padding: 1rem 0.8rem 2rem;
+        padding: 0 0.8rem 2rem;
     }
 
     .stage {
@@ -482,4 +495,38 @@ textarea {
     }
 }
 
+.app-content {
+    padding-top: calc(var(--topbar-top) + var(--topbar-height) + var(--topbar-gap));
+}
 
+@media (max-width: 768px) {
+    :root {
+        --topbar-height: 68px;
+        --topbar-gap: 1.5rem;
+    }
+}
+
+/* avatar ativo (página de perfil) */
+.topbar .avatar-button.active {
+    border-color: var(--amber);
+    box-shadow: 0 0 12px rgba(255, 183, 0, 0.5);
+}
+
+/* seletor de foto e mensagens do perfil */
+.foto-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+}
+
+.foto-nome {
+    color: var(--muted);
+    font-size: 0.85rem;
+}
+
+.form-message {
+    margin-top: 1rem;
+    color: var(--amber);
+    font-size: 0.9rem;
+}

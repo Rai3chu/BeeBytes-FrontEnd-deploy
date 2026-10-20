@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import './NewsPage.css';
 import perfil from '../assets/manuel.png';
+import ProfileWidget from './ProfileWidget';
 
-export default function NewsPage() {
+export default function NewsPage({ onAbrirPerfil }) {
   const [activeTab, setActiveTab] = useState('posts'); // 'posts' ou 'tech'
   
   // Estados para o Feed da Comunidade
@@ -64,47 +65,14 @@ export default function NewsPage() {
 
   return (
     <div className="hub-container">
-      {/* HEADER DO HUB FIXO NO TOPO */}
-      <header>
-        <div className="logo-hub">
-          <h1>BeeBytes</h1>
-        </div>
-        <nav className="itens-hub">
-          <ul>
-            <li><a href="#projetos">Projetos</a></li>
-            <li><a href="#noticias" className="active-nav">Notícias</a></li>
-            <li><a href="#configuracoes">Configurações</a></li>
-            <li>
-              <a href="#perfil">
-                <img src={perfil} alt="Perfil" />
-              </a>
-            </li>
-          </ul>
-        </nav>
-      </header>
-
+      
       {/* CONTEÚDO PRINCIPAL COM LAYOUT EM DUAS COLUNAS */}
       <div className="news-layout-grid">
         
         {/* COLUNA ESQUERDA: PERFIL E ATALHOS (ESTILO LINKEDIN) */}
         <aside className="news-sidebar-left">
           
-          {/* Cartão de Perfil */}
-          <div className="profile-widget-card">
-            <div className="widget-banner"></div>
-            <div className="widget-avatar-container">
-              <img src={perfil} alt="Naelson Albino" className="widget-avatar" />
-            </div>
-            <div className="widget-profile-info">
-              <h3>Naelson Albino</h3>
-              <p className="widget-headline">Desenvolvedor full-stack | SQL | GitHub | Java | Linguagem de...</p>
-              <span className="widget-location">Brasil</span>
-            </div>
-            <div className="widget-company">
-              <span className="company-badge-icon">SENAI</span>
-              <span>Senai São Paulo</span>
-            </div>
-          </div>
+          <ProfileWidget onAbrirPerfil={onAbrirPerfil} />
 
           {/* Métricas e Estatísticas */}
           <div className="profile-stats-card">

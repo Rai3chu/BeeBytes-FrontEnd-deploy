@@ -31,48 +31,6 @@ body {
   font-family: var(--font-sans);
 }
 
-/* HEADER SUPERIOR */
-header {
-  position: fixed;
-  top: 20px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 1000;
-  
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  
-  width: calc(100% - 4rem);
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 0.9rem 2rem;
-  
-  background: var(--color-bg-header);
-  border: 1px solid var(--color-primary);
-  border-radius: 20px;
-  box-shadow: 
-    0 10px 30px rgba(0, 0, 0, 0.9),
-    0 0 20px rgba(255, 183, 0, 0.12);
-}
-
-.logo-hub h1 {
-  margin: 0;
-  font-family: var(--font-heading);
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: var(--color-primary);
-  letter-spacing: -0.5px;
-}
-
-.itens-hub ul {
-  display: flex;
-  align-items: center;
-  gap: 2rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
 
 .itens-hub a {
   color: var(--color-text-muted);
@@ -107,9 +65,9 @@ header {
   display: flex;
   flex-direction: column;
   align-items: center;
-  width: 100%; /* Alterado de 100vw para 100% para evitar barra lateral indesejada */
+  width: 100%; 
   min-height: 100vh;
-  padding-top: 150px; /* Aumentado para dar o espaçamento adequado abaixo do header fixo */
+  padding-top: 10px; 
   padding-bottom: 50px;
 }
 

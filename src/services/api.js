@@ -1,4 +1,8 @@
-const API_URL = "http://localhost:8080/api";
+
+const API_URL = `${import.meta.env.VITE_API_URL ?? 'http://localhost:8080'}/api`;
+
+
+// ==================== SESSÃO E AUTENTICAÇÃO ====================
 
 function getStoredUser() {
     try {
@@ -12,42 +16,38 @@ function getAuthToken() {
     return localStorage.getItem("token");
 }
 
-function parseResponse(response) {
-    const contentType = response.headers.get("content-type") || "";
+function authHeaders() {
+    const token = getAuthToken();
 
-    if (contentType.includes("application/json")) {
-        return response.json();
-    }
-
-    return response.text();
+    return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
-async function request(endpoint, { method = "GET", body, headers = {} } = {}) {
-    const config = {
-        method,
-        headers: {
-            "Content-Type": "application/json",
-            ...headers,
-        },
-    };
+// ==================== TRATAMENTO DE RESPOSTAS ====================
 
-    const token = getAuthToken();
-    if (token) {
-        config.headers.Authorization = `Bearer ${token}`;
+async function handle(response) {
+    if (response.status === 204) {
+        if (!response.ok) {
+            throw new Error("Erro na requisição.");
+        }
+        return null;
     }
 
-    if (body !== undefined && body !== null) {
-        config.body = JSON.stringify(body);
-    }
+    const contentType = response.headers.get("content-type") || "";
+    let data = null;
 
-    const response = await fetch(`${API_URL}${endpoint}`, config);
-    const data = await parseResponse(response);
+    if (contentType.includes("application/json")) {
+        data = await response.json();
+    } else {
+        data = await response.text();
+    }
 
     if (!response.ok) {
         const message =
             typeof data === "string"
                 ? data
-                : data?.message || data?.error || "Erro ao processar a requisição.";
+                : data?.message ||
+                  data?.error ||
+                  "Erro ao processar a requisição.";
 
         throw new Error(message);
     }
@@ -55,15 +55,46 @@ async function request(endpoint, { method = "GET", body, headers = {} } = {}) {
     return data;
 }
 
+async function request(
+    endpoint,
+    { method = "GET", body, headers = {} } = {}
+) {
+    const config = {
+        method,
+        headers: {
+            ...authHeaders(),
+            ...headers,
+        },
+    };
+
+    if (body !== undefined && body !== null) {
+        if (body instanceof FormData) {
+            config.body = body;
+        } else {
+            config.headers["Content-Type"] = "application/json";
+            config.body = JSON.stringify(body);
+        }
+    }
+
+    const response = await fetch(`${API_URL}${endpoint}`, config);
+
+    return handle(response);
+}
+
+// ==================== SESSÃO ====================
+
 export function setAuthSession(data) {
     if (data?.token) {
         localStorage.setItem("token", data.token);
     }
 
+    const previousUser = getStoredUser();
+
     const user = {
-        id: data?.id ?? getStoredUser()?.id,
-        nome: data?.nome ?? getStoredUser()?.nome,
-        email: data?.email ?? getStoredUser()?.email,
+        ...previousUser,
+        id: data?.id ?? previousUser?.id,
+        nome: data?.nome ?? previousUser?.nome,
+        email: data?.email ?? previousUser?.email,
     };
 
     if (user.id || user.nome || user.email) {
@@ -79,6 +110,8 @@ export function clearAuthSession() {
     window.dispatchEvent(new Event("auth:change"));
 }
 
+// ==================== LOGIN E CADASTRO ====================
+
 export async function login(email, senha) {
     return request("/auth/login", {
         method: "POST",
@@ -92,6 +125,8 @@ export async function cadastrar(nome, email, senha) {
         body: { nome, email, senha },
     });
 }
+
+// ==================== PROJETOS ====================
 
 export async function fetchProjetos(page = 0, size = 10) {
     return request(`/projetos?page=${page}&size=${size}`);
@@ -108,16 +143,51 @@ export async function criarProjeto(projeto) {
     });
 }
 
+// ==================== USUÁRIO E PERFIL ====================
+
 export async function getUsuarioById(id) {
     return request(`/usuarios/${id}`);
 }
 
+// Mantido para compatibilidade com componentes antigos.
 export async function atualizarPerfil(id, dados) {
+    return editarUsuario(id, dados);
+}
+
+// dados = { nome, email, descricao, linkGithub }
+export async function editarUsuario(id, dados) {
     return request(`/usuarios/${id}`, {
         method: "PATCH",
         body: dados,
     });
 }
+
+// ==================== FOTO DE PERFIL ====================
+
+export async function atualizarFoto(id, arquivo) {
+    const form = new FormData();
+    form.append("arquivo", arquivo);
+
+    return request(`/usuarios/${id}/foto`, {
+        method: "POST",
+        body: form,
+    });
+}
+
+// Converte o caminho salvo no banco em uma URL acessível.
+export function urlImagem(path) {
+    if (!path) return "";
+
+    if (/^(https?:|data:|blob:)/i.test(path)) {
+        return path;
+    }
+
+    const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+
+    return `${API_URL}${normalizedPath}`;
+}
+
+// ==================== ALTERAÇÃO DE SENHA ====================
 
 export async function alterarSenha(id, senhaAtual, novaSenha) {
     return request(`/usuarios/${id}/senha`, {
