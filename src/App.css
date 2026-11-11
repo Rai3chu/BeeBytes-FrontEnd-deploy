@@ -11,10 +11,10 @@
     --bg-surface: rgba(15, 23, 42, 0.88);
     --bg-soft: rgba(30, 41, 59, 0.8);
     --bg-input: rgba(15, 23, 42, 0.92);
-    --accent: #7c9cff;
-    --accent-strong: #99b7ff;
-    --accent-soft: rgba(124, 156, 255, 0.16);
-    --accent-border: rgba(124, 156, 255, 0.35);
+    --accent: #f5b942;
+    --accent-strong: #ffd166;
+    --accent-soft: rgba(245, 185, 66, 0.16);
+    --accent-border: rgba(245, 185, 66, 0.35);  
     --success: #25d0a6;
     --warning: #f5b942;
     --text: #ecf3ff;

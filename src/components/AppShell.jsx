@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import Hub from '../pages/Hub';
 import NewsPage from '../pages/NewsPage';
 import ProfilePage from '../pages/ProfilePage';
 import SettingsPage from '../pages/SettingsPage';
-import { urlImagem } from '../services/api';
 import NotificationBell from './NotificationBell';
+import perfil from '../assets/manuel.png';
+import { urlImagem } from '../services/api';
+import { NAV_ITEMS, ROUTES } from '../routes';
 
 
 const MENU = {
