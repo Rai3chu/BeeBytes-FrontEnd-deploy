@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import Login from "./components/Login";
+import Login from "./pages/Login";
 import AppShell from "./components/AppShell";
 
 function App() {

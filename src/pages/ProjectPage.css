@@ -1,0 +1,113 @@
+@import url("https://fonts.googleapis.com/css2?family=Abel&family=Kanit:wght@500;600&display=swap");
+
+.project {
+  --bb-bg: #0b0b0b;
+  --bb-bg-end: #2b1d00;
+  --bb-gold: #f5b81c;
+  --bb-blue: #5b4fd6;
+  --bb-orange: #d9633f;
+  --bb-red: #e5484d;
+  --bb-green: #2fc65a;
+  --bb-line: rgba(255, 255, 255, 0.28);
+  --bb-text: #f2f2f2;
+  --bb-muted: #a8a8a8;
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 64px;
+  gap: 20px;
+  min-height: 100%;
+  padding: 24px;
+  color: var(--bb-text);
+  font-family: "Abel", system-ui, sans-serif;
+  background: linear-gradient(180deg, var(--bb-bg) 55%, var(--bb-bg-end));
+}
+.project * { box-sizing: border-box; }
+.project button, .project input, .project select { font: inherit; color: inherit; }
+
+.project__title { margin: 0 0 20px; font: 600 2.2rem/1.1 "Kanit", sans-serif; }
+.project__main { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+
+/* painéis com borda suave, como no design */
+.column, .chat, .team, .modal {
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid var(--bb-line);
+  border-radius: 10px;
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.08);
+}
+
+/* ---------- Kanban ---------- */
+.board { display: flex; gap: 20px; overflow-x: auto; padding-bottom: 4px; }
+.column { flex: 0 0 230px; min-height: 260px; padding: 14px; display: flex; flex-direction: column; gap: 12px; transition: border-color .15s; }
+.column.is-over { border-color: var(--bb-gold); }
+.column__title { margin: 0; font: 600 1.05rem "Kanit", sans-serif; color: var(--bb-gold); }
+.column__list { display: flex; flex-direction: column; gap: 8px; flex: 1; }
+.column__add { align-self: flex-end; background: none; border: 0; font-size: 1.6rem; cursor: pointer; line-height: 1; }
+.column__new input { width: 100%; }
+
+.task-card {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 8px 10px; text-align: left; cursor: grab;
+  background: rgba(0, 0, 0, 0.5); border: 1px solid var(--bb-line); border-radius: 5px;
+}
+.task-card:hover { border-color: var(--bb-gold); }
+.task-card__title { font-size: .85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.task-card__bar { flex: 0 0 26px; height: 4px; border-radius: 4px; }
+
+/* ---------- Chat ---------- */
+.chat { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.chat__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; max-height: 280px; overflow-y: auto; }
+.msg { display: flex; gap: 10px; align-items: flex-start; }
+.msg__author { color: var(--bb-gold); font-size: .95rem; }
+.msg__text { margin: 0; overflow-wrap: anywhere; }
+.chat__form { display: flex; gap: 8px; padding: 6px 10px; border: 1px solid var(--bb-line); border-radius: 8px; background: rgba(0, 0, 0, .4); }
+.chat__form input { flex: 1; background: none; border: 0; outline: none; }
+.chat__send { background: none; border: 0; cursor: pointer; color: var(--bb-muted); }
+.chat__send:hover { color: var(--bb-gold); }
+
+/* ---------- Equipe ---------- */
+.team { display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 16px 0; align-self: start; }
+
+/* ---------- Avatar ---------- */
+.avatar { position: relative; display: inline-grid; place-items: center; flex: none; border-radius: 50%;
+  background: var(--bb-gold); color: #1a1200; font-family: "Kanit", sans-serif; }
+.avatar img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.avatar__dot { position: absolute; right: -1px; bottom: -1px; width: 10px; height: 10px; border-radius: 50%; border: 2px solid #111; }
+.avatar__dot.is-on { background: var(--bb-green); }
+.avatar__dot.is-off { background: var(--bb-red); }
+
+/* ---------- Modal ---------- */
+.overlay { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px; background: rgba(0, 0, 0, .7); }
+.modal { width: min(560px, 100%); max-height: 90vh; overflow-y: auto; padding: 22px; background: #121212; border-color: var(--bb-gold); box-shadow: 0 0 14px rgba(245, 184, 28, .35); }
+.modal__head { display: flex; align-items: center; gap: 12px; }
+.modal__head h2 { margin: 0; font: 600 1.7rem "Kanit", sans-serif; }
+.modal__close { margin-left: auto; background: none; border: 0; font-size: 1.6rem; cursor: pointer; }
+.modal__subtitle { margin: 18px 0 8px; font: 600 1.05rem "Kanit", sans-serif; }
+.modal__text { margin: 0; font-size: .9rem; }
+.modal__move { display: flex; align-items: center; gap: 10px; margin-top: 20px; font-size: .9rem; color: var(--bb-muted); }
+.pill { padding: 2px 12px; font-size: .8rem; border-radius: 999px; color: var(--pill); border: 1px solid var(--pill); background: color-mix(in srgb, var(--pill) 18%, transparent); }
+.dev { display: flex; align-items: center; gap: 10px; }
+
+/* ---------- Pull Request ---------- */
+.pr__form { display: flex; gap: 8px; }
+.pr__link { color: #7aa7ff; font-size: .85rem; overflow-wrap: anywhere; }
+.pr__alert { margin-top: 12px; padding: 12px; border: 1px solid var(--bb-red); border-radius: 8px; background: rgba(229, 72, 77, .12); }
+.pr__alert p { margin: 6px 0; font-size: .9rem; }
+.pr__alert pre { margin: 8px 0 12px; padding: 10px; overflow-x: auto; font-size: .8rem; background: rgba(0, 0, 0, .55); border-radius: 6px; }
+
+/* ---------- Genéricos ---------- */
+.project input, .project select { padding: 7px 10px; background: rgba(0, 0, 0, .5); border: 1px solid var(--bb-line); border-radius: 6px; }
+.pr__form input { flex: 1; min-width: 0; }
+.btn { padding: 7px 14px; cursor: pointer; background: var(--bb-gold); color: #1a1200; border: 0; border-radius: 6px; font-weight: 700; }
+.btn--danger { background: var(--bb-red); color: #fff; }
+.btn:disabled { opacity: .6; cursor: wait; }
+.link { background: none; border: 0; text-decoration: underline; cursor: pointer; }
+.muted { color: var(--bb-muted); margin: 0; }
+.form-error { color: #ff8b8f; margin: 8px 0 0; }
+
+.project :focus-visible { outline: 2px solid var(--bb-gold); outline-offset: 2px; }
+
+@media (max-width: 700px) {
+  .project { grid-template-columns: 1fr; padding: 14px; }
+  .team { flex-direction: row; justify-content: center; padding: 10px; }
+  .column { flex-basis: 78vw; }
+}

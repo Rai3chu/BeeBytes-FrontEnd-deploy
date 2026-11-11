@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import './NewsPage.css';
 import perfil from '../assets/manuel.png';
-import ProfileWidget from './ProfileWidget';
+import ProfileWidget from '../components/ProfileWidget';
 
 export default function NewsPage({ onAbrirPerfil }) {
   const [activeTab, setActiveTab] = useState('posts'); // 'posts' ou 'tech'

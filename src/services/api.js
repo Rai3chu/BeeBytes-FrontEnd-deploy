@@ -198,3 +198,17 @@ export async function alterarSenha(id, senhaAtual, novaSenha) {
         },
     });
 }
+
+// ==================== CANDIDATURAS ====================
+
+export async function fetchCandidaturasRecebidas() {
+    return request("/candidaturas/recebidas");
+}
+
+export async function aprovarCandidatura(id) {
+    return request(`/candidaturas/${id}/aprovar`, { method: "PATCH" });
+}
+
+export async function rejeitarCandidatura(id) {
+    return request(`/candidaturas/${id}/rejeitar`, { method: "PATCH" });
+}

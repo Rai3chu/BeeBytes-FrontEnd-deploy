@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import './Hub.css';
 import perfil from '../assets/manuel.png';
-import CreateProjectModal from './CreateProjectModal';
+import CreateProjectModal from '../components/CreateProjectModal';
 import { fetchProjetos, fetchProjetoEnums } from '../services/api';
 
 // Função para formatar os Enums vindos do Back-End =

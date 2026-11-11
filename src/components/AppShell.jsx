@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import Hub from './Hub';
-import NewsPage from './NewsPage';
-import ProfilePage from './ProfilePage';
-import SettingsPage from './SettingsPage';
-import perfil from '../assets/manuel.png';
+import Hub from '../pages/Hub';
+import NewsPage from '../pages/NewsPage';
+import ProfilePage from '../pages/ProfilePage';
+import SettingsPage from '../pages/SettingsPage';
 import { urlImagem } from '../services/api';
+import NotificationBell from './NotificationBell';
 
-// "Perfil" fica só no avatar, para não duplicar o botão
+
 const MENU = {
   projetos: 'Projetos',
   noticias: 'Notícias',
@@ -96,6 +96,8 @@ export default function AppShell() {
           <button type="button" onClick={handleLogout}>
             Sair
           </button>
+          
+          <NotificationBell onAbrirPerfil={abrirPerfil} />
 
           <button
             type="button"
