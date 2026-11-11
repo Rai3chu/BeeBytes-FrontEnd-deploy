@@ -21,10 +21,21 @@ const lerUsuario = () => {
   }
 };
 
+function PerfilRouteWrapper() {
+  const { userId } = useParams();
+  const navigate = useNavigate();
+
+  return (
+    <ProfilePage
+      userId={userId ?? null}
+      onVoltar={() => navigate(ROUTES.projects, { replace: false })}
+    />
+  );
+}
+
 export default function AppShell() {
-  const [view, setView] = useState('projetos');
-  // null = perfil do usuário logado; um id = perfil de outro usuário
-  const [perfilId, setPerfilId] = useState(null);
+  const navigate = useNavigate();
+  const location = useLocation();
   const [user, setUser] = useState(lerUsuario);
 
   useEffect(() => {
@@ -35,44 +46,27 @@ export default function AppShell() {
 
   const avatar = useMemo(() => urlImagem(user?.fotoPerfil) || perfil, [user]);
 
-  // use esta função para abrir o perfil de alguém (ou o seu, passando null)
-  const abrirPerfil = (id = null) => {
-    setPerfilId(id);
-    setView('perfil');
-  };
+  const currentView = (() => {
+    if (location.pathname.startsWith('/perfil')) return 'perfil';
+    if (location.pathname === ROUTES.news) return 'noticias';
+    if (location.pathname === ROUTES.settings) return 'configuracoes';
+    return 'projetos';
+  })();
 
-  const mudarView = (key) => {
-    setPerfilId(null);
-    setView(key);
+  const mudarView = (path) => navigate(path);
+
+  const abrirPerfil = (id = null) => {
+    navigate(id ? ROUTES.profileById(id) : ROUTES.profile);
   };
 
   const handleLogout = () => {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
     window.dispatchEvent(new Event('auth:change'));
+    navigate(ROUTES.login, { replace: true });
   };
 
-  const renderView = () => {
-    switch (view) {
-      case 'noticias':
-        return <NewsPage onAbrirPerfil={abrirPerfil} />;
-      case 'configuracoes':
-        return <SettingsPage />;
-      case 'perfil':
-        return (
-          <ProfilePage
-            key={perfilId ?? 'meu-perfil'} // reinicia o estado ao trocar de perfil
-            userId={perfilId}
-            onVoltar={perfilId ? () => mudarView('projetos') : undefined}
-          />
-        );
-      case 'projetos':
-      default:
-        return <Hub onAbrirPerfil={abrirPerfil} />;
-    }
-  };
-
-  const perfilPropioAtivo = view === 'perfil' && perfilId === null;
+  const perfilPropioAtivo = currentView === 'perfil' && !location.pathname.startsWith('/perfil/');
 
   return (
     <div className="page-shell">
@@ -82,12 +76,12 @@ export default function AppShell() {
         </div>
 
         <nav>
-          {Object.entries(MENU).map(([key, label]) => (
+          {NAV_ITEMS.map(({ key, label, path }) => (
             <button
               key={key}
               type="button"
-              className={view === key ? 'active' : ''}
-              onClick={() => mudarView(key)}
+              className={currentView === key ? 'active' : ''}
+              onClick={() => mudarView(path)}
             >
               {label}
             </button>
@@ -110,7 +104,16 @@ export default function AppShell() {
         </nav>
       </header>
 
-      <main className="app-content">{renderView()}</main>
+      <main className="app-content">
+        <Routes>
+          <Route path={ROUTES.projects} element={<Hub onAbrirPerfil={abrirPerfil} />} />
+          <Route path={ROUTES.news} element={<NewsPage onAbrirPerfil={abrirPerfil} />} />
+          <Route path={ROUTES.settings} element={<SettingsPage />} />
+          <Route path={`${ROUTES.profile}`} element={<ProfilePage onVoltar={() => navigate(ROUTES.projects)} />} />
+          <Route path={`${ROUTES.profile}/:userId`} element={<PerfilRouteWrapper />} />
+          <Route path="*" element={<Navigate to={ROUTES.projects} replace />} />
+        </Routes>
+      </main>
     </div>
   );
 }
