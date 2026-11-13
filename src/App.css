@@ -659,3 +659,8 @@ select {
 @media (max-width: 480px) {
   .notif-popup { position: fixed; top: 64px; left: 12px; right: 12px; width: auto; }
 }
+
+a{
+    color: orange;
+}
+

@@ -1,26 +1,13 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { COLUNAS } from './KanbanBoard';
+import './TaskModal.css';
 
-// RF14: https://github.com/<proprietario>/<repositorio>/pull/<numero>
 const REGEX_PR = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+\/?$/;
 
-const PASSOS_CONFLITO = `git checkout main
-git pull origin main
-git checkout nome-da-sua-branch
-git merge main
-# resolva os conflitos nos arquivos indicados pelo Git
-git add .
-git commit
-git push`;
-
-/**
- * Modal de detalhes da tarefa.
- *  - tarefa: tarefa atual (sempre a versão mais recente do estado)
- *  - onSalvarPr(id, url), onVerificar(id): devolvem Promise
- */
-export default function TaskModal({ tarefa, onFechar, onSalvarPr, onVerificar }) {
+export default function TaskModal({ tarefa, onFechar, onSalvarPr, onVerificar, onAdicionarLink }) {
   const [url, setUrl] = useState(tarefa.urlPullRequest || '');
+  const [novoLink, setNovoLink] = useState(''); // Estado para o input do novo link
   const [erro, setErro] = useState('');
   const [ocupado, setOcupado] = useState(false);
 
@@ -35,97 +22,184 @@ export default function TaskModal({ tarefa, onFechar, onSalvarPr, onVerificar })
     };
   }, [onFechar]);
 
-  const statusTitulo = COLUNAS.find((c) => c.chave === tarefa.status)?.titulo ?? tarefa.status;
-  const emAndamento = tarefa.status === 'EM_ANDAMENTO';
+  const statusAtual = tarefa.statusTarefa || tarefa.status;
+  const statusTitulo = COLUNAS.find((c) => c.chave === statusAtual)?.titulo ?? statusAtual;
+  const emAndamento = statusAtual === 'EM_ANDAMENTO';
   const conflito = tarefa.statusPr === 'BLOQUEADA_POR_CONFLITO';
+  
+  const responsaveis = tarefa.responsaveis ?? tarefa.idsResponsaveis ?? [];
+  const links = tarefa.links ?? [];
+  const instrucoes = tarefa.instrucoesResolucao ?? [];
 
   const executar = async (acao, mensagemErro) => {
     setOcupado(true);
     setErro('');
     try {
       await acao();
-    } catch {
-      setErro(mensagemErro);
+    } catch (e) {
+      setErro(e.message || mensagemErro);
     } finally {
       setOcupado(false);
     }
   };
 
-  const salvar = (e) => {
+  const salvarPr = (e) => {
     e.preventDefault();
     const limpa = url.trim();
     if (!REGEX_PR.test(limpa)) {
       setErro('URL inválida. Use o formato https://github.com/usuario/repositorio/pull/123');
       return;
     }
-    executar(() => onSalvarPr(tarefa.id, limpa), 'Não foi possível salvar o Pull Request.');
+    executar(() => onSalvarPr(tarefa.id, limpa), 'Não foi possível salvar o PR.');
+  };
+
+  // Função para adicionar o link ao submeter o formulário
+  const adicionarLink = (e) => {
+    e.preventDefault();
+    const linkLimpo = novoLink.trim();
+    if (!linkLimpo) return;
+
+    executar(async () => {
+      if (onAdicionarLink) {
+        await onAdicionarLink(tarefa.id, linkLimpo);
+        setNovoLink(''); // Limpa o campo de texto se der sucesso
+      } else {
+        throw new Error('Função onAdicionarLink não configurada no componente pai.');
+      }
+    }, 'Erro ao adicionar o link.');
   };
 
   return createPortal(
-    <div className="task-overlay" onClick={onFechar}>
-      <div
-        className="task-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Detalhes da tarefa"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <header className="task-modal-header">
-          <div>
-            <h3>{tarefa.titulo}</h3>
-            <span className="task-status">{statusTitulo}</span>
+    <div className="task-overlay-dark" onClick={onFechar}>
+      <div className="task-modal-dark" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+        <button className="task-close-dark" onClick={onFechar} aria-label="Fechar">×</button>
+
+        <div className="task-layout-grid">
+          {/* COLUNA ESQUERDA */}
+          <div className="task-col-left">
+            <header className="task-header-dark">
+              <h2>{tarefa.titulo || 'Sem título'}</h2>
+              <span className="task-badge-dark">{statusTitulo}</span>
+            </header>
+
+            <section className="task-section-dark">
+              <h3>Descrição:</h3>
+              <p>{tarefa.descricao ? tarefa.descricao : 'Nenhuma descrição fornecida para esta tarefa.'}</p>
+            </section>
+
+            <section className="task-section-dark">
+              <h3>Anexos: 📎</h3>
+              {links.length > 0 ? (
+                <div className="task-anexos-list" style={{ marginBottom: '15px' }}>
+                  {links.map((l, index) => {
+                    let domain = l;
+                    try { domain = new URL(l).hostname.replace(/^www\./, ''); } catch (e) {}
+                    return (
+                      <a key={index} href={l} target="_blank" rel="noopener noreferrer" className="anexo-chip">
+                        {domain} 🔗
+                      </a>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="task-text-muted" style={{ marginBottom: '15px' }}>Sem anexos</p>
+              )}
+
+              {/* FORMULÁRIO DE NOVO ANEXO */}
+              <form className="task-anexo-form" onSubmit={adicionarLink}>
+                <input
+                  type="url"
+                  placeholder="https://exemplo.com"
+                  value={novoLink}
+                  onChange={(e) => setNovoLink(e.target.value)}
+                  required
+                />
+                <button type="submit" disabled={ocupado || !novoLink.trim()}>
+                  Adicionar
+                </button>
+              </form>
+            </section>
+
+            <section className="task-section-dark">
+              <h3>Desenvolvedores</h3>
+              <div className="task-devs-list">
+                {responsaveis.length > 0 ? (
+                  responsaveis.map((r, index) => {
+                    const nome = typeof r === 'object' ? r.nome : `Dev #${r}`;
+                    const foto = typeof r === 'object' && r.foto ? r.foto : 'https://ui-avatars.com/api/?name=' + nome + '&background=random';
+                    return (
+                      <div key={index} className="dev-avatar-wrapper">
+                        <img src={foto} alt={nome} className="dev-avatar" />
+                        <span>{nome.split(' ')[0]}</span>
+                      </div>
+                    );
+                  })
+                ) : (
+                  <p className="task-text-muted">Sem responsáveis</p>
+                )}
+              </div>
+            </section>
           </div>
-          <button className="task-close" onClick={onFechar} aria-label="Fechar">×</button>
-        </header>
 
-        <div className="task-modal-body">
-          {tarefa.responsavel && (
-            <p className="task-resp"><strong>Responsável:</strong> {tarefa.responsavel}</p>
-          )}
+          {/* COLUNA DIREITA */}
+          <div className="task-col-right">
+            <section className="task-section-dark">
+              <h3>Repositórios:</h3>
+              {tarefa.linkRepositorio ? (
+                <div className="repo-link-dark">
+                  <span className="repo-label">Link:</span>
+                  <a href={tarefa.linkRepositorio} target="_blank" rel="noopener noreferrer">{tarefa.linkRepositorio}</a>
+                </div>
+              ) : (
+                <p className="task-text-muted">Nenhum repositório vinculado.</p>
+              )}
+            </section>
 
-          <h4>Pull Request</h4>
+            <section className="task-section-dark" style={{ marginTop: '20px' }}>
+              <h3>Pull Request / Integração:</h3>
+              
+              {conflito && (
+                <div className="task-alert-dark">
+                  <strong>⚠️ Conflito detetado.</strong>
+                  {instrucoes.length > 0 ? (
+                    <ul>{instrucoes.map((passo, i) => <li key={i}>{passo}</li>)}</ul>
+                  ) : (
+                    <p>Resolva os conflitos localmente e faça push.</p>
+                  )}
+                </div>
+              )}
 
-          {conflito && (
-            <div className="task-alert" role="alert">
-              <strong>Conflito detectado no Pull Request.</strong>
-              <p>Atualize a sua branch com a principal e resolva os conflitos:</p>
-              <pre>{PASSOS_CONFLITO}</pre>
-            </div>
-          )}
+              {emAndamento ? (
+                <form className="task-pr-form-dark" onSubmit={salvarPr}>
+                  <input
+                    value={url}
+                    onChange={(e) => setUrl(e.target.value)}
+                    placeholder="https://github.com/usuario/repo/pull/123"
+                  />
+                  <button type="submit" disabled={ocupado || !url.trim()}>
+                    {ocupado ? '...' : 'Salvar PR'}
+                  </button>
+                </form>
+              ) : tarefa.urlPullRequest ? (
+                <div className="repo-link-dark pr-check-container">
+                  <a href={tarefa.urlPullRequest} target="_blank" rel="noopener noreferrer">Ver Pull Request Aberto</a>
+                </div>
+              ) : (
+                <p className="task-text-muted">Mova a tarefa para "Em Andamento" para enviar um PR.</p>
+              )}
 
-          {emAndamento ? (
-            <form className="task-pr-form" onSubmit={salvar}>
-              <input
-                className="task-input"
-                value={url}
-                onChange={(e) => setUrl(e.target.value)}
-                placeholder="https://github.com/usuario/repositorio/pull/123"
-              />
-              <button type="submit" className="task-btn" disabled={ocupado || !url.trim()}>
-                {ocupado ? '...' : 'Salvar PR'}
-              </button>
-            </form>
-          ) : tarefa.urlPullRequest ? (
-            <a href={tarefa.urlPullRequest} target="_blank" rel="noopener noreferrer" className="task-link">
-              {tarefa.urlPullRequest}
-            </a>
-          ) : (
-            <p className="task-hint">
-              O link do Pull Request pode ser enviado quando a tarefa estiver em “Em Andamento”.
-            </p>
-          )}
-
-          {tarefa.urlPullRequest && (
-            <button
-              className="task-btn task-btn-sec"
-              disabled={ocupado}
-              onClick={() => executar(() => onVerificar(tarefa.id), 'Não foi possível verificar o Pull Request.')}
-            >
-              {ocupado ? 'A verificar...' : 'Verificar novamente'}
-            </button>
-          )}
-
-          {erro && <p className="task-erro">{erro}</p>}
+              {tarefa.urlPullRequest && (
+                <button
+                  className="task-btn-verificar"
+                  disabled={ocupado}
+                  onClick={() => executar(() => onVerificar(tarefa.id), 'Falha ao verificar PR.')}
+                >
+                  {ocupado ? 'A verificar...' : 'Verificar Status do PR'}
+                </button>
+              )}
+              {erro && <p className="task-erro-dark">{erro}</p>}
+            </section>
+          </div>
         </div>
       </div>
     </div>,

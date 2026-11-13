@@ -256,3 +256,246 @@
 .my-project-confirm .btn-sair,
 .my-project-confirm .task-btn { padding: 8px 14px; }
 
+/* ================= Layout v2: quadro maior e chat embaixo ================= */
+.project-page-wide { max-width: 1500px; padding: 24px 24px 48px; }
+
+.project-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* Quadro */
+.kanban-board {
+  grid-template-columns: repeat(4, minmax(260px, 1fr));
+  gap: 18px;
+}
+.kanban-column { min-height: 58vh; padding: 14px; }
+.kanban-column-header h3 { font-size: 1rem; }
+.kanban-cards { gap: 12px; }
+.kanban-card { padding: 14px 16px; }
+.kanban-card h4 { font-size: 1rem; }
+.kanban-card-desc {
+  margin: 0 0 8px; font-size: 0.82rem; color: #a8a29e;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.kanban-tag-info { background: rgba(255, 255, 255, 0.08); color: #d6d3d1; }
+
+.kanban-avatars { display: flex; align-items: center; margin-top: 10px; }
+.kanban-avatar {
+  width: 26px; height: 26px; border-radius: 50%; object-fit: cover;
+  border: 2px solid #0f0f0f; font-size: 0.72rem;
+}
+.kanban-avatars .kanban-avatar + .kanban-avatar { margin-left: -8px; }
+.kanban-avatar-mais {
+  display: inline-flex; align-items: center; justify-content: center;
+  background: #44403c; color: #f5f5f4; font-weight: 700;
+}
+
+/* Chat embaixo do quadro, em largura total */
+.project-chat { height: 340px; width: 100%; box-sizing: border-box; }
+.chat-msg { max-width: 60%; }
+
+/* Detalhes da tarefa */
+.task-desc { margin: 0; color: #d6d3d1; font-size: 0.92rem; line-height: 1.5; white-space: pre-wrap; }
+.task-links { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+
+@media (max-width: 1000px) {
+  .kanban-column { min-height: 40vh; }
+  .chat-msg { max-width: 85%; }
+}
+
+/* Fundo que escurece o restante da tela */
+.task-overlay-dark {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background-color: rgba(0, 0, 0, 0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+/* O Modal principal com borda brilhante e tema escuro */
+.task-modal-dark {
+  background-color: #121214; /* Fundo escuro */
+  border: 1px solid #4a3b1c;
+  box-shadow: 0 0 15px rgba(255, 170, 0, 0.3); /* Efeito glow alaranjado/dourado */
+  border-radius: 12px;
+  width: 900px;
+  max-width: 95vw;
+  max-height: 90vh;
+  overflow-y: auto;
+  position: relative;
+  padding: 30px;
+  color: #e1e1e6; /* Texto claro */
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+/* Botão de fechar */
+.task-close-dark {
+  position: absolute;
+  top: 15px;
+  right: 20px;
+  background: transparent;
+  border: none;
+  color: #888;
+  font-size: 24px;
+  cursor: pointer;
+}
+.task-close-dark:hover { color: #fff; }
+
+/* Grid para separar as colunas da esquerda e direita */
+.task-layout-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 30px;
+}
+
+/* Coluna Direita (Caixa mais escura igual a imagem) */
+.task-col-right {
+  background-color: #1a1a1e;
+  border: 1px solid #29292e;
+  border-radius: 10px;
+  padding: 20px;
+}
+
+/* Título e Badge de Status */
+.task-header-dark {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 25px;
+}
+.task-header-dark h2 {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 800;
+  color: #fff;
+}
+.task-badge-dark {
+  background-color: transparent;
+  border: 1px solid #6b46c1; /* Borda roxa da imagem */
+  color: #9f7aea; /* Texto roxo */
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: bold;
+}
+
+/* Títulos das Seções */
+.task-section-dark h3 {
+  font-size: 18px;
+  font-weight: bold;
+  color: #fff;
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.task-section-dark p {
+  font-size: 14px;
+  color: #a8a8b3;
+  line-height: 1.5;
+}
+
+/* Anexos */
+.task-anexos-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.anexo-chip {
+  background-color: transparent;
+  border: 1px solid #555;
+  color: #ccc;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.anexo-chip:hover { border-color: #fff; color: #fff; }
+
+/* Avatares dos Desenvolvedores */
+.task-devs-list {
+  display: flex;
+  gap: 15px;
+  margin-top: 10px;
+}
+.dev-avatar-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+.dev-avatar {
+  width: 45px;
+  height: 45px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid #333;
+}
+.dev-avatar-wrapper span {
+  font-size: 12px;
+  color: #ccc;
+}
+
+/* Repositórios e Links na Coluna Direita */
+.repo-link-dark {
+  font-size: 13px;
+  margin-bottom: 8px;
+}
+.repo-link-dark .repo-label { color: #f6e05e; font-weight: bold; margin-right: 5px; } /* Texto amarelo ouro */
+.repo-link-dark a { color: #8257e5; text-decoration: underline; word-break: break-all; }
+
+/* Formulário de Pull Request */
+.task-pr-form-dark {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.task-pr-form-dark input {
+  background-color: #121214;
+  border: 1px solid #323238;
+  color: #fff;
+  padding: 10px;
+  border-radius: 6px;
+  font-size: 14px;
+}
+.task-pr-form-dark button, .task-btn-verificar {
+  background-color: #8257e5; /* Roxo */
+  color: #fff;
+  border: none;
+  padding: 10px 15px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: bold;
+  margin-top: 10px;
+}
+.task-pr-form-dark button:disabled, .task-btn-verificar:disabled { background-color: #444; cursor: not-allowed; }
+
+/* Alerta de Conflito */
+.task-alert-dark {
+  background-color: rgba(255, 0, 0, 0.1);
+  border-left: 4px solid #ff4d4d;
+  padding: 12px;
+  border-radius: 4px;
+  font-size: 13px;
+  margin-bottom: 15px;
+}
+.task-alert-dark ul { padding-left: 20px; margin-top: 8px; color: #ff9999; }
+.task-erro-dark { color: #ff4d4d; font-size: 13px; margin-top: 10px; font-weight: bold; }
+.task-text-muted { color: #666; font-style: italic; font-size: 13px; }
+
+/* Responsividade Básica */
+@media (max-width: 768px) {
+  .task-layout-grid {
+    grid-template-columns: 1fr;
+  }
+}

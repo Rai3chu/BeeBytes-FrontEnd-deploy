@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import Avatar from './Avatar';
 
 export const COLUNAS = [
   { chave: 'A_FAZER',      titulo: 'A Fazer' },
@@ -7,12 +8,10 @@ export const COLUNAS = [
   { chave: 'CONCLUIDO',    titulo: 'Concluído' },
 ];
 
-/**
- * Quadro Kanban com arrastar e soltar.
- *  - tarefas: lista de tarefas do projeto
- *  - onMover(id, novoStatus): chamado ao soltar um card em outra coluna
- *  - onAbrir(tarefa): chamado ao clicar num card
- */
+const MAX_AVATARES = 3;
+
+// Quadro Kanban com arrastar e soltar.
+
 export default function KanbanBoard({ tarefas, onMover, onAbrir }) {
   const [sobre, setSobre] = useState(null); // coluna sob o card arrastado
 
@@ -42,24 +41,44 @@ export default function KanbanBoard({ tarefas, onMover, onAbrir }) {
 
             <div className="kanban-cards">
               {cards.length === 0 && <p className="kanban-empty">Sem tarefas</p>}
-              {cards.map((t) => (
-                <article
-                  key={t.id}
-                  className="kanban-card"
-                  draggable
-                  onDragStart={(e) => e.dataTransfer.setData('text/plain', String(t.id))}
-                  onClick={() => onAbrir(t)}
-                >
-                  <h4>{t.titulo}</h4>
-                  <div className="kanban-card-tags">
-                    {t.urlPullRequest && <span className="kanban-tag kanban-tag-pr">PR</span>}
-                    {t.statusPr === 'BLOQUEADA_POR_CONFLITO' && (
-                      <span className="kanban-tag kanban-tag-conflito">Conflito</span>
+              {cards.map((t) => {
+                const responsaveis = t.responsaveis ?? [];
+                const extras = responsaveis.length - MAX_AVATARES;
+                return (
+                  <article
+                    key={t.id}
+                    className="kanban-card"
+                    draggable
+                    onDragStart={(e) => e.dataTransfer.setData('text/plain', String(t.id))}
+                    onClick={() => onAbrir(t)}
+                  >
+                    <h4>{t.titulo}</h4>
+                    {t.descricao && <p className="kanban-card-desc">{t.descricao}</p>}
+
+                    <div className="kanban-card-tags">
+                      {t.urlPullRequest && <span className="kanban-tag kanban-tag-pr">PR</span>}
+                      {t.statusPr === 'BLOQUEADA_POR_CONFLITO' && (
+                        <span className="kanban-tag kanban-tag-conflito">Conflito</span>
+                      )}
+                      {t.linkRepositorio && <span className="kanban-tag kanban-tag-info">Repositório</span>}
+                      {t.links?.length > 0 && (
+                        <span className="kanban-tag kanban-tag-info">
+                          {t.links.length} {t.links.length === 1 ? 'link' : 'links'}
+                        </span>
+                      )}
+                    </div>
+
+                    {responsaveis.length > 0 && (
+                      <div className="kanban-avatars" title={responsaveis.map((r) => r.nome).join(', ')}>
+                        {responsaveis.slice(0, MAX_AVATARES).map((r) => (
+                          <Avatar key={r.id} src={r.foto} nome={r.nome} className="kanban-avatar" />
+                        ))}
+                        {extras > 0 && <span className="kanban-avatar kanban-avatar-mais">+{extras}</span>}
+                      </div>
                     )}
-                  </div>
-                  {t.responsavel && <p className="kanban-card-resp">{t.responsavel}</p>}
-                </article>
-              ))}
+                  </article>
+                );
+              })}
             </div>
           </section>
         );

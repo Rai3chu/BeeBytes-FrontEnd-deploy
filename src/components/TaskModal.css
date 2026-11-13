@@ -1,0 +1,313 @@
+/* Fundo que escurece o restante do ecrã */
+.task-overlay-dark {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background-color: rgba(0, 0, 0, 0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+/* O Modal principal com borda brilhante e tema escuro */
+/* O Modal principal com borda brilhante e tema escuro */
+.task-modal-dark {
+  background-color: #121214; /* Fundo escuro */
+  border: 1px solid #4a3b1c;
+  box-shadow: 0 0 15px rgba(255, 170, 0, 0.3); /* Efeito glow alaranjado/dourado */
+  border-radius: 12px;
+  
+  /* NOVAS MEDIDAS: 70% da largura e 70% da altura da tela */
+  width: 80vw; 
+  height: 70vh; 
+  
+  max-width: 1500px; /* Limite máximo para não deformar em monitores gigantes */
+  max-height: 90vh;
+  
+  overflow-y: auto;
+  position: relative;
+  padding: 30px;
+  color: #e1e1e6; /* Texto claro */
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+/* Botão de fechar */
+.task-close-dark {
+  position: absolute;
+  top: 15px;
+  right: 20px;
+  background: transparent;
+  border: none;
+  color: #888;
+  font-size: 24px;
+  cursor: pointer;
+  transition: color 0.2s;
+}
+.task-close-dark:hover { 
+  color: #fff; 
+}
+
+/* Grid para separar as colunas da esquerda e direita */
+.task-layout-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 30px;
+}
+
+/* Coluna Esquerda */
+.task-col-left {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* Coluna Direita (Caixa mais escura) */
+.task-col-right {
+  background-color: #1a1a1e;
+  border: 1px solid #29292e;
+  border-radius: 10px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* Título e Badge de Status */
+.task-header-dark {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 10px;
+}
+.task-header-dark h2 {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 800;
+  color: #ffffff;
+}
+.task-badge-dark {
+  background-color: transparent;
+  border: 1px solid #6b46c1; /* Borda roxa */
+  color: #9f7aea; /* Texto roxo */
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+/* Títulos das Secções */
+.task-section-dark h3 {
+  font-size: 18px;
+  font-weight: bold;
+  color: #ffffff;
+  margin-top: 0;
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.task-section-dark p {
+  font-size: 14px;
+  color: #a8a8b3;
+  line-height: 1.5;
+  margin: 0;
+}
+
+/* Anexos */
+.task-anexos-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.anexo-chip {
+  background-color: transparent;
+  border: 1px solid #555;
+  color: #cccccc;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: all 0.2s;
+}
+.anexo-chip:hover { 
+  border-color: #ffffff; 
+  color: #ffffff; 
+}
+
+/* Avatares dos Desenvolvedores */
+.task-devs-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 15px;
+  margin-top: 10px;
+}
+.dev-avatar-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+.dev-avatar {
+  width: 45px;
+  height: 45px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid #333;
+}
+.dev-avatar-wrapper span {
+  font-size: 12px;
+  color: #cccccc;
+}
+
+/* Repositórios e Links na Coluna Direita */
+.repo-link-dark {
+  font-size: 13px;
+  margin-bottom: 8px;
+}
+.repo-link-dark .repo-label { 
+  color: #f6e05e; /* Texto amarelo ouro */
+  font-weight: bold; 
+  margin-right: 5px; 
+} 
+.repo-link-dark a { 
+  color: #8257e5; 
+  text-decoration: underline; 
+  word-break: break-all; 
+}
+.repo-link-dark a:hover {
+  color: #9f7aea;
+}
+
+/* Formulário de Pull Request */
+.task-pr-form-dark {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.task-pr-form-dark input {
+  background-color: #121214;
+  border: 1px solid #323238;
+  color: #ffffff;
+  padding: 10px;
+  border-radius: 6px;
+  font-size: 14px;
+}
+.task-pr-form-dark input:focus {
+  outline: none;
+  border-color: #8257e5;
+}
+.task-pr-form-dark button, .task-btn-verificar {
+  background-color: #8257e5; /* Roxo */
+  color: #ffffff;
+  border: none;
+  padding: 10px 15px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: bold;
+  margin-top: 10px;
+  transition: background-color 0.2s;
+}
+.task-pr-form-dark button:hover:not(:disabled), .task-btn-verificar:hover:not(:disabled) {
+  background-color: #9f7aea;
+}
+.task-pr-form-dark button:disabled, .task-btn-verificar:disabled { 
+  background-color: #444444; 
+  cursor: not-allowed; 
+}
+
+/* Formulário para adicionar novos Anexos */
+.task-anexo-form {
+  display: flex;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.task-anexo-form input {
+  flex: 1;
+  background-color: #1a1a1e;
+  border: 1px solid #323238;
+  color: #ffffff;
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-size: 13px;
+}
+
+.task-anexo-form input:focus {
+  outline: none;
+  border-color: #8257e5;
+}
+
+.task-anexo-form button {
+  background-color: transparent;
+  color: #8257e5;
+  border: 1px solid #8257e5;
+  padding: 8px 15px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: bold;
+  font-size: 13px;
+  transition: all 0.2s;
+}
+
+.task-anexo-form button:hover:not(:disabled) {
+  background-color: #8257e5;
+  color: #ffffff;
+}
+
+.task-anexo-form button:disabled {
+  border-color: #444444;
+  color: #888888;
+  cursor: not-allowed;
+}
+
+/* Formulário para adicionar novos Anexos */
+.task-anexo-form {
+  display: flex;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.task-anexo-form input {
+  flex: 1;
+  background-color: #1a1a1e;
+  border: 1px solid #323238;
+  color: #ffffff;
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-size: 13px;
+}
+
+.task-anexo-form input:focus {
+  outline: none;
+  border-color: #8257e5;
+}
+
+.task-anexo-form button {
+  background-color: transparent;
+  color: #8257e5;
+  border: 1px solid #8257e5;
+  padding: 8px 15px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: bold;
+  font-size: 13px;
+  transition: all 0.2s;
+}
+
+.task-anexo-form button:hover:not(:disabled) {
+  background-color: #8257e5;
+  color: #ffffff;
+}
+
+.task-anexo-form button:disabled {
+  border-color: #444444;
+  color: #888888;
+  cursor: not-allowed;
+}
