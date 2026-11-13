@@ -1,52 +1,76 @@
-import { useMemo, useState } from "react";
-import { useTarefas } from "../hooks/useTarefas";
-import KanbanBoard from "../components/KanbanBoard";
-import TaskModal from "../components/TaskModal";
-import ProjectChat from "../components/ProjectChat";
-import TeamSidebar from "../components/TeamSidebar";
-import "./ProjectPage.css";
+import { useState } from 'react';
+import { useParams } from 'react-router-dom';
+import { useTarefas } from '../hooks/useTarefas';
+import KanbanBoard from '../components/KanbanBoard';
+import TaskModal from '../components/TaskModal';
+import ProjectChat from '../components/ProjectChat';
+import MeusProjetos from '../components/MeusProjetos';
+import './ProjectPage.css';
 
-/**
- * Uso: <ProjectPage idProjeto={3} nomeProjeto="Sistema de clínica médica" />
- * O header fica por conta do AppShell.
- */
-export default function ProjectPage({ idProjeto, nomeProjeto = "Projeto", membros }) {
-  const { tarefas, carregando, erro, setErro, criar, mover, substituir } = useTarefas(idProjeto);
-  const [abertaId, setAbertaId] = useState(null);
+export default function ProjectPage() {
+  const { idProjeto } = useParams();
+  const {
+    tarefas, carregando, erro,
+    criarTarefa, moverTarefa, salvarPullRequest, verificarPullRequest,
+  } = useTarefas(idProjeto);
 
-  // O modal sempre lê a versão mais recente da tarefa (o PR pode mudar o status).
-  const aberta = tarefas.find((t) => t.id === abertaId) ?? null;
+  const [titulo, setTitulo] = useState('');
+  const [idAberta, setIdAberta] = useState(null);
+  const tarefaAberta = tarefas.find((t) => t.id === idAberta);
 
-  // Sem endpoint de membros: deriva a equipe dos responsáveis das tarefas.
-  const equipe = useMemo(() => {
-    if (membros) return membros;
-    const mapa = new Map();
-    tarefas.forEach((t) => t.responsavel && mapa.set(t.responsavel.nome, t.responsavel));
-    return [...mapa.values()];
-  }, [membros, tarefas]);
+  // Sem projeto na URL: lista os projetos em que o usuário está
+  if (!idProjeto) return <MeusProjetos />;
+
+  const adicionar = async (e) => {
+    e.preventDefault();
+    const t = titulo.trim();
+    if (!t) return;
+    try {
+      await criarTarefa(t);
+      setTitulo('');
+    } catch {
+      alert('Não foi possível criar a tarefa.');
+    }
+  };
+
+  const mover = (id, status) =>
+    moverTarefa(id, status).catch(() => alert('Não foi possível mover a tarefa.'));
 
   return (
-    <div className="project">
-      <div className="project__main">
-        <h1 className="project__title">{nomeProjeto}</h1>
+    <div className="project-page">
+      <header className="project-header">
+        <h2>Quadro de tarefas</h2>
+        <form className="project-new-task" onSubmit={adicionar}>
+          <input
+            className="task-input"
+            value={titulo}
+            onChange={(e) => setTitulo(e.target.value)}
+            placeholder="Nova tarefa..."
+            maxLength={150}
+          />
+          <button type="submit" className="task-btn" disabled={!titulo.trim()}>Adicionar</button>
+        </form>
+      </header>
 
-        {erro && (
-          <p className="form-error" role="alert">
-            {erro} <button className="link" onClick={() => setErro("")}>Dispensar</button>
-          </p>
-        )}
-
-        {carregando ? <p className="muted">Carregando tarefas…</p> : (
-          <KanbanBoard tarefas={tarefas} onMove={mover} onOpen={(t) => setAbertaId(t.id)} onCreate={criar} />
-        )}
+      <div className="project-layout">
+        <div className="project-board-area">
+          {carregando && <p className="project-msg">A carregar tarefas...</p>}
+          {erro && <p className="project-msg project-msg-erro">{erro}</p>}
+          {!carregando && !erro && (
+            <KanbanBoard tarefas={tarefas} onMover={mover} onAbrir={(t) => setIdAberta(t.id)} />
+          )}
+        </div>
 
         <ProjectChat idProjeto={idProjeto} />
       </div>
 
-      <TeamSidebar membros={equipe} />
-
-      {aberta && (
-        <TaskModal tarefa={aberta} onClose={() => setAbertaId(null)} onChange={substituir} onMove={mover} />
+      {tarefaAberta && (
+        <TaskModal
+          tarefa={tarefaAberta}
+          onFechar={() => setIdAberta(null)}
+          onSalvarPr={salvarPullRequest}
+          onVerificar={verificarPullRequest}
+        />
       )}
     </div>
   );

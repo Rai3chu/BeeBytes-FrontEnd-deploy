@@ -14,7 +14,7 @@ function ProtectedRoute({ isAuthenticated, children }) {
 
 function PublicRoute({ isAuthenticated, children }) {
     if (isAuthenticated) {
-        return <Navigate to={ROUTES.projects} replace />;
+        return <Navigate to={ROUTES.hub} replace />;
     }
 
     return children;

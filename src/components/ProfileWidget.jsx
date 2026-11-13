@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import perfilPadrao from '../assets/manuel.png';
+import Avatar from './Avatar';
 import { getUsuarioById, urlImagem } from '../services/api';
 
 const lerUsuarioLocal = () => {
@@ -10,83 +10,132 @@ const lerUsuarioLocal = () => {
   }
 };
 
-// aceita só links http(s)
 function normalizarLink(link) {
   if (!link) return '';
+
   const texto = link.trim();
   if (!texto) return '';
-  const comProtocolo = /^https?:\/\//i.test(texto) ? texto : `https://${texto}`;
+
+  const comProtocolo = /^https?:\/\//i.test(texto)
+    ? texto
+    : `https://${texto}`;
+
   try {
     const url = new URL(comProtocolo);
-    return ['http:', 'https:'].includes(url.protocol) ? url.href : '';
+
+    return ['http:', 'https:'].includes(url.protocol)
+      ? url.href
+      : '';
   } catch {
     return '';
   }
 }
 
 const resumir = (texto, max = 100) =>
-  texto.length > max ? `${texto.slice(0, max).trimEnd()}…` : texto;
+  texto.length > max
+    ? `${texto.slice(0, max).trimEnd()}…`
+    : texto;
 
-/**
- * Cartão lateral com os dados do usuário logado.
- * Props: onAbrirPerfil (opcional) -> chamado ao clicar no nome/foto.
- */
 export default function ProfileWidget({ onAbrirPerfil }) {
-  const local = lerUsuarioLocal();
+  const [usuario, setUsuario] = useState(() => {
+    const local = lerUsuarioLocal();
 
-  // começa com o que já está no localStorage (nome e foto) e completa com a API
-  const [usuario, setUsuario] = useState({
-    nome: local.nome || '',
-    fotoPerfil: local.fotoPerfil || '',
-    descricao: '',
-    linkGithub: '',
+    return {
+      id: local.id ?? null,
+      nome: local.nome ?? '',
+      fotoPerfil: local.fotoPerfil ?? '',
+      descricao: local.descricao ?? '',
+      linkGithub: local.linkGithub ?? '',
+    };
   });
-  const [loading, setLoading] = useState(Boolean(local.id));
+
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (!local.id) return undefined;
     let cancelado = false;
 
-    getUsuarioById(local.id)
-      .then((data) => {
-        if (cancelado) return;
+    const carregarUsuario = async () => {
+      const local = lerUsuarioLocal();
+
+      if (!local.id) {
         setUsuario({
+          id: null,
+          nome: local.nome ?? '',
+          fotoPerfil: local.fotoPerfil ?? '',
+          descricao: local.descricao ?? '',
+          linkGithub: local.linkGithub ?? '',
+        });
+        setLoading(false);
+        return;
+      }
+
+      setLoading(true);
+
+      try {
+        const data = await getUsuarioById(local.id);
+
+        if (cancelado) return;
+
+        const novoUsuario = {
+          ...local,
+          id: data.id,
           nome: data.nome ?? '',
           fotoPerfil: data.fotoPerfil ?? '',
           descricao: data.descricao ?? '',
           linkGithub: data.linkGithub ?? '',
-        });
-      })
-      .catch((error) => console.error('Erro ao carregar o perfil do widget:', error))
-      .finally(() => {
+        };
+
+        setUsuario(novoUsuario);
+        localStorage.setItem('user', JSON.stringify(novoUsuario));
+      } catch (error) {
+        console.error('Erro ao carregar o perfil:', error);
+      } finally {
         if (!cancelado) setLoading(false);
-      });
+      }
+    };
+
+    carregarUsuario();
+
+    const handleAuthChange = () => carregarUsuario();
+
+    window.addEventListener('auth:change', handleAuthChange);
 
     return () => {
       cancelado = true;
+      window.removeEventListener('auth:change', handleAuthChange);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [local.id]);
+  }, []);
+
+  const avatar = usuario.fotoPerfil
+    ? urlImagem(usuario.fotoPerfil)
+    : null;
 
   const abrirMeuPerfil = () => onAbrirPerfil?.(null);
 
   const githubUrl = normalizarLink(usuario.linkGithub);
-  const githubUser = githubUrl ? new URL(githubUrl).pathname.replace(/\//g, '') : '';
+
+  const githubUser = githubUrl
+    ? new URL(githubUrl).pathname.replace(/\//g, '')
+    : '';
 
   return (
     <div className="profile-widget-card">
       <div className="widget-banner"></div>
 
       <div className="widget-avatar-container">
-        <img
-          src={urlImagem(usuario.fotoPerfil) || perfilPadrao}
-          alt={usuario.nome || 'Meu perfil'}
-          className="widget-avatar"
+        <Avatar
+          src={avatar}
+          nome={usuario.nome}
         />
       </div>
 
       <div className="widget-profile-info">
-        <h3 style={{ cursor: onAbrirPerfil ? 'pointer' : 'default' }} onClick={abrirMeuPerfil}>
+        <h3
+          style={{
+            cursor: onAbrirPerfil ? 'pointer' : 'default',
+          }}
+          onClick={abrirMeuPerfil}
+        >
           {usuario.nome || 'Usuário'}
         </h3>
 
@@ -102,7 +151,12 @@ export default function ProfileWidget({ onAbrirPerfil }) {
       {githubUrl && (
         <div className="widget-company">
           <span className="company-badge-icon">GitHub</span>
-          <a href={githubUrl} target="_blank" rel="noopener noreferrer">
+
+          <a
+            href={githubUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
             {githubUser}
           </a>
         </div>

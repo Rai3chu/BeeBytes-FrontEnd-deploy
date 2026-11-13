@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import Avatar from '../components/Avatar';
+import './ProfilePage.css';
 import {
   editarUsuario,
   atualizarFoto,
@@ -6,9 +8,6 @@ import {
   getUsuarioById,
   urlImagem,
 } from '../services/api';
-
-const DEFAULT_AVATAR =
-  'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=300&q=80';
 
 const TIPOS_PERMITIDOS = ['image/jpeg', 'image/png'];
 const TAMANHO_MAXIMO = 5 * 1024 * 1024; // 5 MB
@@ -264,14 +263,23 @@ export default function ProfilePage({ userId = null, onVoltar }) {
     );
   }
 
-  const avatarSrc = (editing && preview) || urlImagem(perfil.fotoPerfil) || DEFAULT_AVATAR;
+  const avatarSrc = (editing && preview)
+  ? preview
+  : perfil.fotoPerfil
+    ? urlImagem(perfil.fotoPerfil)
+    : null;
   const githubUrl = normalizarLink(perfil.linkGithub);
 
   return (
     <div className="nav-panel">
       {/* ===== Cabeçalho do perfil (igual para qualquer usuário) ===== */}
       <div className="profile-summary section-card">
-        <img className="profile-avatar" src={avatarSrc} alt={`Foto de ${perfil.nome || 'usuário'}`} />
+        <div className="profile-avatar-container">
+          <Avatar
+            src={avatarSrc}
+            nome={perfil.nome}
+          />
+        </div>
 
         <div className="profile-meta">
           <h2>{perfil.nome || 'Usuário'}</h2>

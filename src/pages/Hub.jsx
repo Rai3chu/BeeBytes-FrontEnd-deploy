@@ -1,23 +1,23 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import './Hub.css';
-import perfil from '../assets/manuel.png';
 import CreateProjectModal from '../components/CreateProjectModal';
-import { fetchProjetos, fetchProjetoEnums } from '../services/api';
+import { fetchProjetos } from '../services/api';
+import { situacao, souCriador } from '../services/candidaturaService';
+import { useCandidaturas } from '../hooks/useCandidaturas';
+import { ROUTES } from '../routes';
 
-// Função para formatar os Enums vindos do Back-End =
+// Função para formatar os Enums vindos do Back-End
 export const formatEnum = (text) => {
   if (!text) return '';
-  
 
   if (Array.isArray(text)) {
     text = text[0];
   }
 
-
   if (typeof text !== 'string') {
     text = String(text);
   }
-
 
   if (text === '[object Object]') return 'Indefinido';
 
@@ -28,17 +28,30 @@ export const formatEnum = (text) => {
     .join(' ');
 };
 
+const ROTULO_ESTADO = {
+  criador: 'Seu projeto',
+  aprovada: 'Participando',
+  pendente: 'Candidatura pendente',
+  rejeitada: 'Não aprovada',
+};
+
 export default function Hub() {
+  const navigate = useNavigate();
+  const { porProjeto, recarregar, enviar, cancelar } = useCandidaturas();
+
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedProject, setSelectedProject] = useState(null);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
-  
+  const [enviando, setEnviando] = useState(false);
+  const [feedback, setFeedback] = useState(null); // { tipo: 'ok' | 'erro', texto }
+
   // Lista de projetos vindos da API
   const [projects, setProjects] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
 
   // Controle de paginação
   const [currentPage, setCurrentPage] = useState(1);
+  const [paginasServidor, setPaginasServidor] = useState(null); // null = a API devolve a lista completa
   const itemsPerPage = 10;
 
   // Busca projetos no Back-End
@@ -46,8 +59,9 @@ export default function Hub() {
     try {
       setIsLoading(true);
       const response = await fetchProjetos(currentPage - 1, itemsPerPage);
-      const lista = response?.content ?? response?.content ?? response ?? [];
+      const lista = response?.content ?? response ?? [];
       setProjects(Array.isArray(lista) ? lista : []);
+      setPaginasServidor(response?.totalPages ?? null);
     } catch (err) {
       console.error('Erro ao listar projetos:', err);
       setProjects([]);
@@ -56,19 +70,62 @@ export default function Hub() {
     }
   };
 
-  // Carrega ao montar a tela
   useEffect(() => {
     carregarProjetos();
   }, [currentPage]);
 
-  // Reseta a página ao pesquisar
   useEffect(() => {
     setCurrentPage(1);
   }, [searchTerm]);
 
   const handleProjectCreated = () => {
-    carregarProjetos(); // Recarrega os projetos do banco após cadastrar
+    carregarProjetos();
     setIsCreateModalOpen(false);
+  };
+
+  // Situação do usuário em relação a um projeto
+  const estadoDe = (projeto) => {
+    if (souCriador(projeto)) return 'criador';
+    return situacao(porProjeto.get(String(projeto.idProjeto))?.status);
+  };
+
+  const abrirProjeto = (projeto) => {
+    setSelectedProject(projeto);
+    setFeedback(null);
+    recarregar(); // garante o estado mais recente (ex.: candidatura aprovada enquanto isso)
+  };
+
+  const handleCandidatar = async () => {
+    setEnviando(true);
+    setFeedback(null);
+    try {
+      await enviar(selectedProject.idProjeto);
+      setFeedback({ tipo: 'ok', texto: 'Candidatura enviada! O criador do projeto vai avaliá-la.' });
+    } catch (e) {
+      setFeedback({ tipo: 'erro', texto: e.message || 'Não foi possível enviar a candidatura.' });
+    } finally {
+      setEnviando(false);
+    }
+  };
+
+  const handleCancelar = async () => {
+    const candidatura = porProjeto.get(String(selectedProject.idProjeto));
+    if (!candidatura) return;
+    setEnviando(true);
+    setFeedback(null);
+    try {
+      await cancelar(candidatura);
+      setFeedback({ tipo: 'ok', texto: 'Candidatura cancelada.' });
+    } catch (e) {
+      setFeedback({ tipo: 'erro', texto: e.message || 'Não foi possível cancelar.' });
+    } finally {
+      setEnviando(false);
+    }
+  };
+
+  const abrirQuadro = (projeto) => {
+    setSelectedProject(null);
+    navigate(`${ROUTES.projects}/${projeto.idProjeto}`);
   };
 
   // Busca segura mapeando os atributos do Back-End
@@ -86,14 +143,18 @@ export default function Hub() {
     );
   });
 
-  const totalPages = Math.ceil(filteredProjects.length / itemsPerPage) || 1;
+  const totalPages = paginasServidor ?? (Math.ceil(filteredProjects.length / itemsPerPage) || 1);
   const startIndex = (currentPage - 1) * itemsPerPage;
-  const currentProjects = filteredProjects.slice(startIndex, startIndex + itemsPerPage);
+  const currentProjects = paginasServidor
+    ? filteredProjects
+    : filteredProjects.slice(startIndex, startIndex + itemsPerPage);
 
   const handlePageChange = (pageNumber) => {
     setCurrentPage(pageNumber);
     document.getElementById('projetos')?.scrollIntoView({ behavior: 'smooth' });
   };
+
+  const estadoSelecionado = selectedProject ? estadoDe(selectedProject) : null;
 
   return (
     <div className="hub-container">
@@ -113,9 +174,9 @@ export default function Hub() {
               <svg className="search-icon" viewBox="0 0 24 24">
                 <path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>
               </svg>
-              <input 
-                type="text" 
-                placeholder="Pesquisar projetos, tecnologias ou tags..." 
+              <input
+                type="text"
+                placeholder="Pesquisar projetos, tecnologias ou tags..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
               />
@@ -130,43 +191,49 @@ export default function Hub() {
         {/* GRID DE CARDS DE PROJETOS */}
         <main className="hub-grid" id="projetos">
           {isLoading ? (
-             <p style={{ color: 'var(--color-text-muted)', textAlign: 'center', gridColumn: '1 / -1', padding: '2rem 0' }}>
-               Carregando projetos...
-             </p>
+            <p style={{ color: 'var(--color-text-muted)', textAlign: 'center', gridColumn: '1 / -1', padding: '2rem 0' }}>
+              Carregando projetos...
+            </p>
           ) : currentProjects.length > 0 ? (
-            currentProjects.map((project) => (
-              <article 
-                className="project-card" 
-                key={project.idProjeto || `${project.nomeProjeto}-${Math.random()}`}
-                onClick={() => setSelectedProject(project)}
-                style={{ cursor: 'pointer' }}
-              >
-                <div className="card-top">
-                  <h3>{project.nomeProjeto}</h3>
-                  <span className="badge-type">{formatEnum(project.tipoProjeto)}</span>
-                </div>
-                
-                <p className="card-description">
-                  {project.descricao} <span className="read-more" style={{ color: 'var(--color-primary)' }}>Ver de perto..</span>
-                </p>
-
-                <div className="card-tags">
-                  {Array.isArray(project.tecnologias) && project.tecnologias.map((tag, index) => (
-                    <span className="tag" key={`${project.idProjeto}-${tag}-${index}`}>{formatEnum(tag)}</span>
-                  ))}
-                </div>
-
-                <div className="card-footer">
-                  <div className="vagas-info">
-                    <span>Status: {formatEnum(project.statusProjeto)}</span>
+            currentProjects.map((project) => {
+              const estado = estadoDe(project);
+              return (
+                <article
+                  className="project-card"
+                  key={project.idProjeto}
+                  onClick={() => abrirProjeto(project)}
+                  style={{ cursor: 'pointer' }}
+                >
+                  <div className="card-top">
+                    <h3>{project.nomeProjeto}</h3>
+                    <span className="badge-type">{formatEnum(project.tipoProjeto)}</span>
                   </div>
-                </div>
-              </article>
-            ))
+
+                  <p className="card-description">
+                    {project.descricao} <span className="read-more" style={{ color: 'var(--color-primary)' }}>Ver de perto..</span>
+                  </p>
+
+                  <div className="card-tags">
+                    {Array.isArray(project.tecnologias) && project.tecnologias.map((tag, index) => (
+                      <span className="tag" key={`${project.idProjeto}-${tag}-${index}`}>{formatEnum(tag)}</span>
+                    ))}
+                  </div>
+
+                  <div className="card-footer">
+                    <div className="vagas-info">
+                      <span>Status: {formatEnum(project.statusProjeto)}</span>
+                    </div>
+                    {ROTULO_ESTADO[estado] && (
+                      <span className={`card-status-tag estado-${estado}`}>{ROTULO_ESTADO[estado]}</span>
+                    )}
+                  </div>
+                </article>
+              );
+            })
           ) : (
             <p style={{ color: 'var(--color-text-muted)', textAlign: 'center', gridColumn: '1 / -1', padding: '2rem 0' }}>
-              {projects.length === 0 
-                ? 'Nenhum projeto cadastrado ainda. Clique no botão "+ Criar Projeto" acima para criar o primeiro!' 
+              {projects.length === 0
+                ? 'Nenhum projeto cadastrado ainda. Clique no botão "+ Criar Projeto" acima para criar o primeiro!'
                 : `Nenhum projeto encontrado para "${searchTerm}".`}
             </p>
           )}
@@ -208,7 +275,7 @@ export default function Hub() {
 
       {/* MODAL PARA CRIAR NOVO PROJETO */}
       {isCreateModalOpen && (
-        <CreateProjectModal 
+        <CreateProjectModal
           isOpen={isCreateModalOpen}
           onClose={() => setIsCreateModalOpen(false)}
           onProjectCreated={handleProjectCreated}
@@ -220,7 +287,7 @@ export default function Hub() {
         <div className="modal-overlay" onClick={() => setSelectedProject(null)}>
           <div className="modal-content" onClick={(e) => e.stopPropagation()}>
             <button className="modal-close" onClick={() => setSelectedProject(null)}>✕</button>
-            
+
             <div className="modal-header">
               <h2>{selectedProject.nomeProjeto}</h2>
             </div>
@@ -244,18 +311,39 @@ export default function Hub() {
                   <span>Status atual: {formatEnum(selectedProject.statusProjeto)}</span>
                 </div>
               </div>
+
+              {feedback && (
+                <p className={`apply-feedback apply-feedback-${feedback.tipo}`}>{feedback.texto}</p>
+              )}
             </div>
 
             <div className="modal-footer">
-              <button 
-                className="btn-apply" 
-                onClick={() => {
-                  alert(`Interesse registrado para o projeto: ${selectedProject.nomeProjeto}!`);
-                  setSelectedProject(null);
-                }}
-              >
-                Tenho Interesse / Participar
-              </button>
+              {(estadoSelecionado === 'criador' || estadoSelecionado === 'aprovada') && (
+                <button className="btn-apply" onClick={() => abrirQuadro(selectedProject)}>
+                  Abrir projeto
+                </button>
+              )}
+
+              {estadoSelecionado === 'pendente' && (
+                <>
+                  <button className="btn-apply" disabled>Candidatura enviada</button>
+                  <button className="btn-apply-secondary" onClick={handleCancelar} disabled={enviando}>
+                    {enviando ? 'Aguarde...' : 'Cancelar candidatura'}
+                  </button>
+                </>
+              )}
+
+              {estadoSelecionado === 'rejeitada' && (
+                <p className="apply-feedback apply-feedback-erro">
+                  Sua candidatura para este projeto não foi aprovada.
+                </p>
+              )}
+
+              {(estadoSelecionado === null || estadoSelecionado === 'cancelada') && (
+                <button className="btn-apply" onClick={handleCandidatar} disabled={enviando}>
+                  {enviando ? 'Enviando...' : 'Candidatar-me'}
+                </button>
+              )}
             </div>
           </div>
         </div>

@@ -1,20 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import Hub from '../pages/Hub';
+import ProjectPage from '../pages/ProjectPage';
 import NewsPage from '../pages/NewsPage';
 import ProfilePage from '../pages/ProfilePage';
 import SettingsPage from '../pages/SettingsPage';
 import NotificationBell from './NotificationBell';
-import perfil from '../assets/manuel.png';
-import { urlImagem } from '../services/api';
+import Avatar from './Avatar';
+import { getUsuarioById, urlImagem } from '../services/api';
 import { NAV_ITEMS, ROUTES } from '../routes';
 
-
-const MENU = {
-  projetos: 'Projetos',
-  noticias: 'Notícias',
-  configuracoes: 'Configurações',
-};
 
 const lerUsuario = () => {
   try {
@@ -31,7 +26,7 @@ function PerfilRouteWrapper() {
   return (
     <ProfilePage
       userId={userId ?? null}
-      onVoltar={() => navigate(ROUTES.projects, { replace: false })}
+      onVoltar={() => navigate(ROUTES.hub, { replace: false })}
     />
   );
 }
@@ -47,13 +42,21 @@ export default function AppShell() {
     return () => window.removeEventListener('auth:change', handleAuthChange);
   }, []);
 
-  const avatar = useMemo(() => urlImagem(user?.fotoPerfil) || perfil, [user]);
+
+
+  // Sem foto cadastrada: null (o Avatar mostra a inicial do nome)
+  const avatar = useMemo(
+    () => (user?.fotoPerfil ? urlImagem(user.fotoPerfil) : null),
+    [user]
+  );
 
   const currentView = (() => {
-    if (location.pathname.startsWith('/perfil')) return 'perfil';
-    if (location.pathname === ROUTES.news) return 'noticias';
-    if (location.pathname === ROUTES.settings) return 'configuracoes';
-    return 'projetos';
+    const path = location.pathname;
+    if (path.startsWith('/perfil')) return 'perfil';
+    if (path === ROUTES.news) return 'noticias';
+    if (path === ROUTES.settings) return 'configuracoes';
+    if (path === ROUTES.projects || path.startsWith(`${ROUTES.projects}/`)) return 'projetos';
+    return 'hub';
   })();
 
   const mudarView = (path) => navigate(path);
@@ -93,7 +96,7 @@ export default function AppShell() {
           <button type="button" onClick={handleLogout}>
             Sair
           </button>
-          
+
           <NotificationBell onAbrirPerfil={abrirPerfil} />
 
           <button
@@ -102,19 +105,21 @@ export default function AppShell() {
             onClick={() => abrirPerfil(null)}
             aria-label="Meu perfil"
           >
-            <img src={avatar} alt="Meu perfil" />
+            <Avatar src={avatar} nome={user?.nome} />
           </button>
         </nav>
       </header>
 
       <main className="app-content">
         <Routes>
-          <Route path={ROUTES.projects} element={<Hub onAbrirPerfil={abrirPerfil} />} />
+          <Route path={ROUTES.hub} element={<Hub onAbrirPerfil={abrirPerfil} />} />
+          <Route path={ROUTES.projects} element={<ProjectPage onAbrirPerfil={abrirPerfil} />} />
+          <Route path={`${ROUTES.projects}/:idProjeto`} element={<ProjectPage onAbrirPerfil={abrirPerfil} />} />
           <Route path={ROUTES.news} element={<NewsPage onAbrirPerfil={abrirPerfil} />} />
           <Route path={ROUTES.settings} element={<SettingsPage />} />
-          <Route path={`${ROUTES.profile}`} element={<ProfilePage onVoltar={() => navigate(ROUTES.projects)} />} />
+          <Route path={`${ROUTES.profile}`} element={<ProfilePage onVoltar={() => navigate(ROUTES.hub)} />} />
           <Route path={`${ROUTES.profile}/:userId`} element={<PerfilRouteWrapper />} />
-          <Route path="*" element={<Navigate to={ROUTES.projects} replace />} />
+          <Route path="*" element={<Navigate to={ROUTES.hub} replace />} />
         </Routes>
       </main>
     </div>
