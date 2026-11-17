@@ -1,6 +1,7 @@
 import React from 'react';
+import './ProjectCard.css';
 
-// FUNÇÃO ADICIONADA AQUI: no topo do ficheiro, fora do componente principal
+// Converte valores de enum (ex.: EM_ANDAMENTO) em texto legível (Em Andamento)
 export const formatEnum = (text) => {
   if (!text) return '';
   return text
@@ -10,32 +11,29 @@ export const formatEnum = (text) => {
     .join(' ');
 };
 
-export default function ProjectCard({ projeto }) {
+/**
+ * Props:
+ * - projeto: objeto do projeto
+ * - somenteLeitura: quando true, esconde o botão "Ver de perto.." (usado no perfil)
+ * - onVerDetalhes: função chamada ao clicar em "Ver de perto.." (abre candidatura etc.)
+ */
+export default function ProjectCard({ projeto, somenteLeitura = false, onVerDetalhes }) {
   return (
-    <div className="bg-[#18181b] border border-[#3f3f46] hover:border-[#eab308] rounded-xl p-6 transition-all duration-300 shadow-lg flex flex-col justify-between min-h-[200px]">
+    <div className="project-card">
       <div>
-        <div className="flex justify-between items-start mb-3">
-          <h3 className="text-xl font-bold text-white tracking-wide">
-            {projeto.nomeProjeto}
-          </h3>
+        <div className="project-card__header">
+          <h3 className="project-card__title">{projeto.nomeProjeto}</h3>
           {projeto.tipoProjeto && (
-            <span className="bg-[#27272a] text-[#eab308] border border-[#eab308]/30 text-xs px-2.5 py-1 rounded-full font-medium">
-              {formatEnum(projeto.tipoProjeto)}
-            </span>
+            <span className="project-card__type">{formatEnum(projeto.tipoProjeto)}</span>
           )}
         </div>
 
-        <p className="text-gray-400 text-sm mb-4 line-clamp-3">
-          {projeto.descricao}
-        </p>
+        <p className="project-card__description">{projeto.descricao}</p>
 
         {projeto.tecnologias && projeto.tecnologias.length > 0 && (
-          <div className="flex flex-wrap gap-1.5 mb-4">
+          <div className="project-card__techs">
             {projeto.tecnologias.map((tec, index) => (
-              <span 
-                key={index} 
-                className="bg-[#27272a] text-gray-300 text-xs px-2 py-0.5 rounded border border-gray-700"
-              >
+              <span key={index} className="project-card__tech">
                 {formatEnum(tec)}
               </span>
             ))}
@@ -43,14 +41,20 @@ export default function ProjectCard({ projeto }) {
         )}
       </div>
 
-      <div className="pt-4 border-t border-[#3f3f46] flex justify-between items-center mt-auto">
-        <div className="text-xs text-gray-400">
-          Status: <span className="text-[#eab308] font-semibold">{formatEnum(projeto.statusProjeto)}</span>
+      <div className="project-card__footer">
+        <div className="project-card__status">
+          Status: {formatEnum(projeto.statusProjeto)}
         </div>
 
-        <button className="text-xs text-[#eab308] hover:underline font-medium cursor-pointer">
-          Ver de perto..
-        </button>
+        {!somenteLeitura && (
+          <button
+            type="button"
+            className="project-card__action"
+            onClick={() => onVerDetalhes?.(projeto)}
+          >
+            Ver de perto..
+          </button>
+        )}
       </div>
     </div>
   );

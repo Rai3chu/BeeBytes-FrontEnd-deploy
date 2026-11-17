@@ -1,4 +1,3 @@
-
 const API_URL = `${import.meta.env.VITE_API_URL ?? 'http://localhost:8080'}/api`;
 
 
@@ -142,6 +141,16 @@ export async function criarProjeto(projeto) {
         method: "POST",
         body: projeto,
     });
+}
+
+// Projetos em que o usuário participa / participou.
+// Aceita resposta em lista simples ou paginada (Spring Page -> { content: [...] }).
+// ATENÇÃO: o endpoint abaixo precisa existir no backend.
+export async function getProjetosDoUsuario(userId) {
+    const data = await request(`/projetos/usuario/${userId}`);
+
+    if (Array.isArray(data)) return data;
+    return data?.content ?? [];
 }
 
 // ==================== USUÁRIO E PERFIL ====================

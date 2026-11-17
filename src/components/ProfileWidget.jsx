@@ -126,6 +126,7 @@ export default function ProfileWidget({ onAbrirPerfil }) {
         <Avatar
           src={avatar}
           nome={usuario.nome}
+          className="widget-avatar"
         />
       </div>
 

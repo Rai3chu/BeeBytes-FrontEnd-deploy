@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Avatar from '../components/Avatar';
+import ProjectCard from '../components/ProjectCard';
 import './ProfilePage.css';
 import {
   editarUsuario,
   atualizarFoto,
   alterarSenha,
   getUsuarioById,
+  getProjetosDoUsuario,
   urlImagem,
 } from '../services/api';
 
@@ -60,16 +62,14 @@ const paraPerfil = (data) => ({
   tipoUsuario: data?.tipoUsuario ?? '',
 });
 
-
 export default function ProfilePage({ userId = null, onVoltar }) {
   const currentUser = useMemo(lerUsuarioLocal, []);
   const targetId = userId ?? currentUser.id;
 
-  
   const isOwner = targetId != null && String(targetId) === String(currentUser.id);
 
-  const [perfil, setPerfil] = useState(VAZIO); 
-  const [form, setForm] = useState(VAZIO);    
+  const [perfil, setPerfil] = useState(VAZIO);
+  const [form, setForm] = useState(VAZIO);
   const [editing, setEditing] = useState(false);
   const [loading, setLoading] = useState(true);
   const [erroCarregar, setErroCarregar] = useState('');
@@ -81,11 +81,17 @@ export default function ProfilePage({ userId = null, onVoltar }) {
   const [senhaAtual, setSenhaAtual] = useState('');
   const [novaSenha, setNovaSenha] = useState('');
 
+  // projetos em que o usuário participa / participou
+  const [projetos, setProjetos] = useState([]);
+  const [loadingProjetos, setLoadingProjetos] = useState(true);
+  const [erroProjetos, setErroProjetos] = useState('');
+
   // foto escolhida no computador (ainda não enviada)
   const [arquivoFoto, setArquivoFoto] = useState(null);
   const [preview, setPreview] = useState('');
   const inputFotoRef = useRef(null);
 
+  // carrega o perfil
   useEffect(() => {
     let cancelado = false;
 
@@ -106,13 +112,13 @@ export default function ProfilePage({ userId = null, onVoltar }) {
 
         if (isOwner) {
           sincronizarUsuarioLocal({
-          id: carregado.id,
-          nome: carregado.nome,
-          email: carregado.email,
-          fotoPerfil: carregado.fotoPerfil,
-          cargo: carregado.tipoUsuario || lerUsuarioLocal().cargo,
-          tipoUsuario: carregado.tipoUsuario || lerUsuarioLocal().tipoUsuario,
-        });
+            id: carregado.id,
+            nome: carregado.nome,
+            email: carregado.email,
+            fotoPerfil: carregado.fotoPerfil,
+            cargo: carregado.tipoUsuario || lerUsuarioLocal().cargo,
+            tipoUsuario: carregado.tipoUsuario || lerUsuarioLocal().tipoUsuario,
+          });
         }
       } catch (error) {
         if (!cancelado) setErroCarregar(error.message || 'Erro ao carregar o perfil.');
@@ -126,6 +132,33 @@ export default function ProfilePage({ userId = null, onVoltar }) {
       cancelado = true;
     };
   }, [targetId, isOwner]);
+
+  // carrega os projetos do usuário (separado: se falhar, o perfil continua aparecendo)
+  useEffect(() => {
+    if (targetId == null) {
+      setLoadingProjetos(false);
+      return;
+    }
+    let cancelado = false;
+
+    const carregarProjetos = async () => {
+      try {
+        setLoadingProjetos(true);
+        setErroProjetos('');
+        const data = await getProjetosDoUsuario(targetId);
+        if (!cancelado) setProjetos(Array.isArray(data) ? data : []);
+      } catch (error) {
+        if (!cancelado) setErroProjetos(error.message || 'Erro ao carregar projetos.');
+      } finally {
+        if (!cancelado) setLoadingProjetos(false);
+      }
+    };
+
+    carregarProjetos();
+    return () => {
+      cancelado = true;
+    };
+  }, [targetId]);
 
   // libera a URL temporária do preview
   useEffect(() => {
@@ -266,10 +299,10 @@ export default function ProfilePage({ userId = null, onVoltar }) {
   }
 
   const avatarSrc = (editing && preview)
-  ? preview
-  : perfil.fotoPerfil
-    ? urlImagem(perfil.fotoPerfil)
-    : null;
+    ? preview
+    : perfil.fotoPerfil
+      ? urlImagem(perfil.fotoPerfil)
+      : null;
   const githubUrl = normalizarLink(perfil.linkGithub);
 
   return (
@@ -321,6 +354,30 @@ export default function ProfilePage({ userId = null, onVoltar }) {
                   : 'Este usuário ainda não escreveu uma descrição.')}
             </p>
           </div>
+
+          {/* ===== Projetos do usuário (somente leitura, sem candidatura) ===== */}
+          <section className="profile-projects">
+            <h3 className="profile-section-title">Projetos</h3>
+
+            {loadingProjetos && <p className="form-message">Carregando projetos...</p>}
+            {erroProjetos && <p className="form-message">{erroProjetos}</p>}
+
+            {!loadingProjetos && !erroProjetos && projetos.length === 0 && (
+              <p className="profile-about">
+                {isOwner
+                  ? 'Você ainda não participou de nenhum projeto.'
+                  : 'Este usuário ainda não participou de nenhum projeto.'}
+              </p>
+            )}
+
+            {projetos.length > 0 && (
+              <div className="projects-grid">
+                {projetos.map((projeto) => (
+                  <ProjectCard key={projeto.idProjeto ?? projeto.id} projeto={projeto} somenteLeitura />
+                ))}
+              </div>
+            )}
+          </section>
         </>
       )}
 

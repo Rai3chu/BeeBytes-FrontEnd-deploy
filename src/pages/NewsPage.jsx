@@ -402,16 +402,6 @@ export default function NewsPage({ onAbrirPerfil }) {
         <aside className="news-sidebar-left">
           <ProfileWidget onAbrirPerfil={onAbrirPerfil} />
 
-          <div className="profile-stats-card">
-            <div className="stat-row">
-              <span>Visualização do perfil</span>
-              <span className="stat-number">90</span>
-            </div>
-            <div className="stat-row">
-              <span>Impressões da publicação</span>
-              <span className="stat-number">487</span>
-            </div>
-          </div>
         </aside>
 
         {/* COLUNA DIREITA */}
@@ -572,8 +562,8 @@ Notícias
                             <span>{formatarTempo(noticia.dataPostagem)}</span>
                           )}
                         </div>
-                        <h2>{noticia.titulo}</h2>
-                        <p>{noticia.conteudo}</p>
+                        <h2 className="bee-news-title">{noticia.titulo}</h2>
+                        <p className="bee-news-body">{noticia.conteudo}</p>
                       </article>
                     ))
                   ) : (
