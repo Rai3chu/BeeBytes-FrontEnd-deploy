@@ -1,13 +1,16 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useTarefas } from '../hooks/useTarefas';
 import KanbanBoard from '../components/KanbanBoard';
 import TaskModal from '../components/TaskModal';
 import CriarTarefaModal from '../components/CriarTarefaModal';
 import ProjectChat from '../components/ProjectChat';
+import MembrosProjeto from '../components/MembrosProjeto';
 import MeusProjetos from '../components/MeusProjetos';
 import { urlImagem } from '../services/api';
 import './ProjectPage.css';
+
+const API_BASE = 'http://localhost:8080'; // mesmo valor usado no useTarefas
 
 const lerUsuario = () => {
   try {
@@ -20,25 +23,60 @@ const lerUsuario = () => {
 export default function ProjectPage() {
   const { idProjeto } = useParams();
   const {
-    tarefas, setTarefas, carregando, erro,
+    tarefas, carregando, erro, idLider,
     criarTarefa, moverTarefa, salvarPullRequest, verificarPullRequest,
+    adicionarLink,
   } = useTarefas(idProjeto);
 
   const [idAberta, setIdAberta] = useState(null);
   const [criando, setCriando] = useState(false);
-  const tarefaAberta = tarefas.find((t) => t.id === idAberta);
+  const [membrosApi, setMembrosApi] = useState([]);
 
-  const membros = useMemo(() => {
-    const u = lerUsuario();
-    const eu = u.id != null
-      ? [{ id: u.id, nome: u.nome ? `${u.nome} (você)` : 'Você', foto: u.fotoPerfil ? urlImagem(u.fotoPerfil) : null }]
-      : [];
+  const idUsuario = Number(lerUsuario().id);
+  const ehLider = idLider != null && Number(idLider) === idUsuario;
 
-    // Retorna apenas você na lista de membros (sem os dados de exemplo)
-    return eu;
-  }, []);
+  // Busca os membros do projeto (criador + candidaturas aprovadas)
+  useEffect(() => {
+    if (!idProjeto) return undefined;
+    let ativo = true;
+    const token = localStorage.getItem('token');
+    fetch(`${API_BASE}/api/projetos/${idProjeto}/membros`, {
+      headers: { ...(token && { Authorization: `Bearer ${token}` }) },
+    })
+      .then((res) => (res.ok ? res.json() : []))
+      .then((dados) => ativo && setMembrosApi(Array.isArray(dados) ? dados : []))
+      .catch(() => ativo && setMembrosApi([]));
+    return () => { ativo = false; };
+  }, [idProjeto]);
 
-  // Sem projeto na URL: lista os projetos em que o usuário está
+  const membros = useMemo(
+    () =>
+      membrosApi.map((m) => ({
+        id: m.id,
+        nome: Number(m.id) === idUsuario ? `${m.nome} (você)` : m.nome,
+        foto: m.fotoPerfil ? urlImagem(m.fotoPerfil) : null,
+      })),
+    [membrosApi, idUsuario]
+  );
+
+  // Preenche os responsáveis de cada tarefa a partir dos IDs que vêm do back-end
+  const tarefasComResp = useMemo(
+    () =>
+      tarefas.map((t) =>
+        t.responsaveis?.length
+          ? t
+          : {
+              ...t,
+              responsaveis: (t.idsResponsaveis ?? [])
+                .map((id) => membros.find((m) => Number(m.id) === Number(id)))
+                .filter(Boolean),
+            }
+      ),
+    [tarefas, membros]
+  );
+
+  const tarefaAberta = tarefasComResp.find((t) => t.id === idAberta);
+
   if (!idProjeto) return <MeusProjetos />;
 
   const criar = async (dados) => {
@@ -49,44 +87,16 @@ export default function ProjectPage() {
   const mover = (id, status) =>
     moverTarefa(id, status).catch((e) => alert(e.message || 'Não foi possível mover a tarefa.'));
 
-  // Função para adicionar um novo link no backend e atualizar a tela
-  const adicionarLinkNaApi = async (tarefaId, novoLink) => {
-    try {
-      // ATENÇÃO: Confirme se a URL e o método (POST) são os mesmos do seu Spring Boot
-      const response = await fetch(`http://localhost:8080/tarefas/${tarefaId}/links`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          // 'Authorization': `Bearer ${seuToken}` // Descomente se usar JWT
-        },
-        // O corpo da requisição. Confirme se o backend espera um objeto com a chave "link" ou "url"
-        body: JSON.stringify({ link: novoLink }),
-      });
-
-      if (!response.ok) {
-        throw new Error('Erro ao salvar o anexo no servidor.');
-      }
-
-      // Atualiza a lista geral de tarefas (como tarefaAberta vem de "tarefas", o modal e o Kanban atualizam juntos)
-      setTarefas((listaAntiga) =>
-        listaAntiga.map((t) => {
-          if (t.id === tarefaId) {
-            return { ...t, links: [...(t.links || []), novoLink] };
-          }
-          return t;
-        })
-      );
-    } catch (error) {
-      console.error('Erro ao adicionar link:', error);
-      throw error; // Repassa o erro para o TaskModal exibir a mensagem
-    }
-  };
-
   return (
     <div className="project-page project-page-wide">
       <header className="project-header">
         <h2>Quadro de tarefas</h2>
-        <button className="task-btn" onClick={() => setCriando(true)}>+ Nova tarefa</button>
+        <div className="project-header-acoes">
+          {ehLider && (
+            <button className="task-btn" onClick={() => setCriando(true)}>+ Nova tarefa</button>
+          )}
+          <MembrosProjeto membros={membrosApi} />
+        </div>
       </header>
 
       <div className="project-layout">
@@ -94,14 +104,20 @@ export default function ProjectPage() {
           {carregando && <p className="project-msg">A carregar tarefas...</p>}
           {erro && <p className="project-msg project-msg-erro">{erro}</p>}
           {!carregando && !erro && (
-            <KanbanBoard tarefas={tarefas} onMover={mover} onAbrir={(t) => setIdAberta(t.id)} />
+            <KanbanBoard
+              tarefas={tarefasComResp}
+              onMover={mover}
+              onAbrir={(t) => setIdAberta(t.id)}
+              idUsuario={idUsuario}
+              ehLider={ehLider}
+            />
           )}
         </div>
 
-        <ProjectChat idProjeto={idProjeto} />
+        <ProjectChat idProjeto={idProjeto} membros={membrosApi} />
       </div>
 
-      {criando && (
+      {criando && ehLider && (
         <CriarTarefaModal membros={membros} onCriar={criar} onFechar={() => setCriando(false)} />
       )}
 
@@ -111,7 +127,10 @@ export default function ProjectPage() {
           onFechar={() => setIdAberta(null)}
           onSalvarPr={salvarPullRequest}
           onVerificar={verificarPullRequest}
-          onAdicionarLink={adicionarLinkNaApi}
+          onAdicionarLink={adicionarLink}
+          onMover={moverTarefa}
+          ehLider={ehLider}
+          ehResponsavel={(tarefaAberta.idsResponsaveis ?? []).map(Number).includes(idUsuario)}
         />
       )}
     </div>

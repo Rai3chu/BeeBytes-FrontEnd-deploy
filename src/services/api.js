@@ -91,11 +91,12 @@ export function setAuthSession(data) {
     const previousUser = getStoredUser();
 
     const user = {
-        ...previousUser,
-        id: data?.id ?? previousUser?.id,
-        nome: data?.nome ?? previousUser?.nome,
-        email: data?.email ?? previousUser?.email,
-    };
+    ...previousUser,
+    id: data?.id ?? previousUser?.id,
+    nome: data?.nome ?? previousUser?.nome,
+    email: data?.email ?? previousUser?.email,
+    tipoUsuario: data && 'tipoUsuario' in data ? data.tipoUsuario : previousUser?.tipoUsuario,
+};
 
     if (user.id || user.nome || user.email) {
         localStorage.setItem("user", JSON.stringify(user));

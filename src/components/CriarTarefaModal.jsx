@@ -38,8 +38,10 @@ export default function CriarTarefaModal({ membros = [], onCriar, onFechar }) {
     if (!sujo || window.confirm('Descartar a nova tarefa?')) onFechar();
   };
 
-  useEffect(() => {
-    const aoTeclar = (e) => e.key === 'Escape' && tentarFechar();
+   useEffect(() => {
+    const aoTeclar = (e) => {
+      if (e.key === 'Escape') tentarFechar();
+    };
     document.addEventListener('keydown', aoTeclar);
     const anterior = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -47,7 +49,7 @@ export default function CriarTarefaModal({ membros = [], onCriar, onFechar }) {
       document.removeEventListener('keydown', aoTeclar);
       document.body.style.overflow = anterior;
     };
-  });
+  }, [sujo, enviando]);
 
   const alternarMembro = (id) =>
     setSelecionados((atual) => (atual.includes(id) ? atual.filter((x) => x !== id) : [...atual, id]));
@@ -99,13 +101,13 @@ export default function CriarTarefaModal({ membros = [], onCriar, onFechar }) {
     setEnviando(true);
     setErroGeral('');
     try {
-      // Filtra os selecionados para garantir que apenas IDs de membros que ainda existem no projeto sejam enviados
-      const idsValidos = selecionados.filter((id) => membros.some((m) => m.id === id));
+      // Mapeia os IDs selecionados de volta para os objetos de membro completos
+      const responsaveisCompletos = membros.filter((m) => selecionados.includes(m.id));
 
       await onCriar({
         titulo: titulo.trim(),
         descricao: descricao.trim(),
-        idsResponsaveis: idsValidos, // <-- Atualizado para bater com o DTO do backend
+        responsaveis: responsaveisCompletos, 
         linkRepositorio: repoFinal,
         links,
       });

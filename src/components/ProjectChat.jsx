@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 const API_BASE = 'http://localhost:8080';   // ajuste à URL do seu back-end
 const INTERVALO_MS = 5000;                  // verifica mensagens novas a cada 5 s
@@ -32,7 +32,8 @@ const normalizar = (m) => ({
 const hora = (iso) =>
   iso ? new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '';
 
-export default function ProjectChat({ idProjeto }) {
+// membros: [{ id, nome, ... }] vindos do ProjectPage
+export default function ProjectChat({ idProjeto, membros = [] }) {
   const [mensagens, setMensagens] = useState([]);
   const [texto, setTexto] = useState('');
   const [enviando, setEnviando] = useState(false);
@@ -40,6 +41,13 @@ export default function ProjectChat({ idProjeto }) {
   const listaRef = useRef(null);
   const meuId = lerIdUsuario();
   const url = `${API_BASE}/api/projetos/${idProjeto}/mensagens`;
+
+  // id -> nome
+  const nomes = useMemo(() => {
+    const mapa = new Map();
+    membros.forEach((m) => mapa.set(Number(m.id), m.nome));
+    return mapa;
+  }, [membros]);
 
   // Carrega e atualiza periodicamente
   useEffect(() => {
@@ -101,10 +109,11 @@ export default function ProjectChat({ idProjeto }) {
           <p className="project-chat-empty">Nenhuma mensagem ainda. Diga olá à equipe!</p>
         )}
         {mensagens.map((m) => {
-          const minha = meuId != null && m.idAutor === meuId;
+          const minha = meuId != null && Number(m.idAutor) === Number(meuId);
+          const nome = nomes.get(Number(m.idAutor)) ?? `Usuário #${m.idAutor}`;
           return (
             <div key={m.id} className={`chat-msg ${minha ? 'chat-msg-minha' : ''}`}>
-              <span className="chat-msg-autor">{minha ? 'Você' : `Membro #${m.idAutor}`}</span>
+              <span className="chat-msg-autor">{minha ? 'Você' : nome}</span>
               <p>{m.conteudo}</p>
               <span className="chat-msg-hora">{hora(m.dataEnvio)}</span>
             </div>

@@ -311,3 +311,23 @@
   color: #888888;
   cursor: not-allowed;
 }
+
+.task-badge-dark.status-A_FAZER      { color: #a78bfa; border-color: #7c5cd6; }
+.task-badge-dark.status-EM_ANDAMENTO { color: #60a5fa; border-color: #3b82f6; }
+.task-badge-dark.status-EM_REVISAO   { color: #fbbf24; border-color: #f59e0b; }
+.task-badge-dark.status-CONCLUIDO    { color: #34d399; border-color: #10b981; }
+
+.kanban-tag-revisao { background: rgba(245, 158, 11, 0.15); color: #fbbf24; }
+
+.task-revisao-acoes { display: flex; gap: 10px; }
+.task-btn-aprovar,
+.task-btn-devolver {
+  padding: 8px 16px; border-radius: 8px; border: 1px solid; background: transparent;
+  font-weight: 700; cursor: pointer;
+}
+.task-btn-aprovar  { color: #34d399; border-color: #10b981; }
+.task-btn-devolver { color: #f87171; border-color: #ef4444; }
+.task-btn-aprovar:disabled,
+.task-btn-devolver:disabled { opacity: 0.5; cursor: not-allowed; }
+.kanban-card-revisao { margin-top: 10px; }
+.kanban-card-revisao button { padding: 5px 12px; font-size: 0.8rem; }

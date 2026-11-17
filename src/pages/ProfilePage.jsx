@@ -31,7 +31,8 @@ const lerUsuarioLocal = () => {
 
 // atualiza o localStorage e avisa o AppShell (avatar do header)
 function sincronizarUsuarioLocal(dados) {
-  localStorage.setItem('user', JSON.stringify(dados));
+  const atual = lerUsuarioLocal();
+  localStorage.setItem('user', JSON.stringify({ ...atual, ...dados }));
   window.dispatchEvent(new Event('auth:change'));
 }
 
@@ -56,22 +57,19 @@ const paraPerfil = (data) => ({
   descricao: data?.descricao ?? '',
   fotoPerfil: data?.fotoPerfil ?? '',
   linkGithub: data?.linkGithub ?? '',
+  tipoUsuario: data?.tipoUsuario ?? '',
 });
 
-/**
- * Props:
- *  - userId: id do usuário a exibir. Se omitido, mostra o perfil do usuário logado.
- *  - onVoltar: (opcional) mostra um botão "Voltar" ao ver o perfil de outra pessoa.
- */
+
 export default function ProfilePage({ userId = null, onVoltar }) {
   const currentUser = useMemo(lerUsuarioLocal, []);
   const targetId = userId ?? currentUser.id;
 
-  // só controla o que a tela mostra; a permissão de verdade é validada no back-end
+  
   const isOwner = targetId != null && String(targetId) === String(currentUser.id);
 
-  const [perfil, setPerfil] = useState(VAZIO); // dados salvos
-  const [form, setForm] = useState(VAZIO);     // rascunho durante a edição
+  const [perfil, setPerfil] = useState(VAZIO); 
+  const [form, setForm] = useState(VAZIO);    
   const [editing, setEditing] = useState(false);
   const [loading, setLoading] = useState(true);
   const [erroCarregar, setErroCarregar] = useState('');
@@ -108,11 +106,13 @@ export default function ProfilePage({ userId = null, onVoltar }) {
 
         if (isOwner) {
           sincronizarUsuarioLocal({
-            id: carregado.id,
-            nome: carregado.nome,
-            email: carregado.email,
-            fotoPerfil: carregado.fotoPerfil,
-          });
+          id: carregado.id,
+          nome: carregado.nome,
+          email: carregado.email,
+          fotoPerfil: carregado.fotoPerfil,
+          cargo: carregado.tipoUsuario || lerUsuarioLocal().cargo,
+          tipoUsuario: carregado.tipoUsuario || lerUsuarioLocal().tipoUsuario,
+        });
         }
       } catch (error) {
         if (!cancelado) setErroCarregar(error.message || 'Erro ao carregar o perfil.');
@@ -202,6 +202,8 @@ export default function ProfilePage({ userId = null, onVoltar }) {
         nome: novo.nome,
         email: novo.email,
         fotoPerfil: novo.fotoPerfil,
+        cargo: novo.tipoUsuario || lerUsuarioLocal().cargo,
+        tipoUsuario: novo.tipoUsuario || lerUsuarioLocal().tipoUsuario,
       });
 
       setArquivoFoto(null);

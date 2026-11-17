@@ -1,10 +1,42 @@
-.project-page { max-width: 1200px; margin: 0 auto; padding: 24px 16px; }
-.project-header {
-  display: flex; align-items: center; justify-content: space-between;
-  gap: 16px; flex-wrap: wrap; margin-bottom: 20px;
+/* ==========================================================================
+   ProjectPage.css — quadro Kanban, chat do projeto e "Meus projetos"
+   (o modal da tarefa fica em TaskModal.css)
+   ========================================================================== */
+
+/* ---------- Página ---------- */
+.project-page {
+  width: 100%;
+  max-width: 1250px;     /* mesma largura da barra de navegação (antes: 1500px) */
+  margin: 0 auto;
+  padding: 32px 0 56px;  /* sem padding lateral: as bordas alinham com a barra */
+  box-sizing: border-box;
 }
-.project-header h2 { margin: 0; color: #fbbf24; }
-.project-new-task { display: flex; gap: 8px; }
+
+.project-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.project-header h2 {
+  margin: 0;
+  font-size: 1.7rem;
+  font-weight: 800;
+  line-height: 1.1;
+  color: #fbbf24;
+}
+.project-header .task-btn {
+  align-self: center;
+  padding: 12px 22px;
+  font-size: 1rem;
+  line-height: 1.2;
+}
+
+.project-layout { display: flex; flex-direction: column; gap: 24px; width: 100%; }
+.project-board-area { width: 100%; min-width: 0; }
+
 .project-msg { text-align: center; color: #a8a29e; margin: 24px 0; }
 .project-msg-erro { color: #f87171; }
 
@@ -15,125 +47,177 @@
 .project-empty h2 { margin: 0; color: #f5f5f4; }
 .project-empty p { margin: 0; color: #a8a29e; }
 
-/* ---------- Quadro ---------- */
-.kanban-board {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(220px, 1fr));
-  gap: 14px;
-  overflow-x: auto;
-  align-items: start;
-}
-.kanban-column {
-  background: #1c1b16;
-  border: 1px solid rgba(245, 158, 11, 0.2);
-  border-radius: 14px;
-  padding: 12px;
-  min-height: 220px;
-  transition: border-color 0.15s, background 0.15s;
-}
-.kanban-column.drag-over { border-color: #f59e0b; background: #24221a; }
-.kanban-column-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-.kanban-column-header h3 { margin: 0; font-size: 0.95rem; color: #fbbf24; }
-.kanban-count {
-  background: rgba(245, 158, 11, 0.18); color: #fbbf24;
-  border-radius: 999px; padding: 2px 9px; font-size: 0.75rem; font-weight: 700;
-}
-.kanban-cards { display: flex; flex-direction: column; gap: 10px; }
-.kanban-empty { text-align: center; color: #78716c; font-size: 0.85rem; margin: 20px 0; }
-.kanban-card {
-  background: #0f0f0f;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 10px;
-  padding: 10px 12px;
-  cursor: grab;
-  transition: border-color 0.15s, transform 0.1s;
-}
-.kanban-card:hover { border-color: rgba(245, 158, 11, 0.5); }
-.kanban-card:active { cursor: grabbing; transform: scale(0.98); }
-.kanban-card h4 { margin: 0 0 6px; font-size: 0.92rem; color: #f5f5f4; word-break: break-word; }
-.kanban-card-tags { display: flex; gap: 6px; flex-wrap: wrap; }
-.kanban-card-resp { margin: 6px 0 0; font-size: 0.78rem; color: #a8a29e; }
-.kanban-tag { font-size: 0.7rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
-.kanban-tag-pr { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
-.kanban-tag-conflito { background: rgba(239, 68, 68, 0.2); color: #f87171; }
-
-/* ---------- Campos e botões ---------- */
-.task-input {
-  flex: 1; padding: 10px 14px; background: #0f0f0f; color: #f5f5f4;
-  border: 1px solid rgba(245, 158, 11, 0.25); border-radius: 10px;
-  font-size: 0.92rem; outline: none; transition: border-color 0.15s, box-shadow 0.15s;
-}
-.task-input:focus { border-color: #f59e0b; box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.18); }
+/* ---------- Botões e campos ---------- */
 .task-btn {
-  padding: 10px 18px; background: #f59e0b; color: #1a1304; font-weight: 700;
-  border: none; border-radius: 10px; cursor: pointer; transition: background 0.15s;
+  padding: 10px 18px;
+  background: #f59e0b;
+  color: #1a1304;
+  font-weight: 700;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background 0.15s;
 }
 .task-btn:hover:not(:disabled) { background: #fbbf24; }
 .task-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 .task-btn-sec { background: transparent; color: #fbbf24; border: 1px solid #f59e0b; margin-top: 12px; }
 .task-btn-sec:hover:not(:disabled) { background: rgba(245, 158, 11, 0.12); }
 
-/* ---------- Modal da tarefa ---------- */
-.task-overlay {
-  position: fixed; inset: 0; z-index: 1000;
-  display: flex; align-items: center; justify-content: center; padding: 16px;
-  background: rgba(0, 0, 0, 0.55);
-  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+.task-input {
+  flex: 1;
+  padding: 10px 14px;
+  background: #0f0f0f;
+  color: #f5f5f4;
+  border: 1px solid rgba(245, 158, 11, 0.25);
+  border-radius: 10px;
+  font-size: 0.92rem;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
 }
-.task-modal {
-  width: 100%; max-width: 560px; max-height: 85vh; overflow-y: auto;
-  background: #1c1b16; border: 1px solid rgba(245, 158, 11, 0.35);
-  border-radius: 16px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
-}
-.task-modal-header {
-  display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
-  padding: 16px 20px; border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-}
-.task-modal-header h3 { margin: 0 0 6px; color: #fbbf24; word-break: break-word; }
-.task-status {
-  font-size: 0.75rem; font-weight: 700; color: #1a1304; background: #f59e0b;
-  padding: 2px 10px; border-radius: 999px;
-}
-.task-close { background: transparent; border: none; color: #a8a29e; font-size: 1.6rem; line-height: 1; cursor: pointer; }
-.task-close:hover { color: #fbbf24; }
-.task-modal-body { padding: 16px 20px 20px; }
-.task-modal-body h4 { margin: 14px 0 8px; color: #e7e5e4; }
-.task-resp { margin: 0; color: #d6d3d1; font-size: 0.9rem; }
-.task-pr-form { display: flex; gap: 8px; }
-.task-link { color: #fbbf24; word-break: break-all; font-size: 0.9rem; }
-.task-hint { color: #78716c; font-size: 0.88rem; margin: 0; }
-.task-erro { color: #f87171; font-size: 0.88rem; margin: 10px 0 0; }
-.task-alert {
-  background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.5);
-  border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; color: #fecaca;
-}
-.task-alert p { margin: 6px 0; font-size: 0.88rem; }
-.task-alert pre {
-  background: #0f0f0f; color: #fde68a; padding: 10px 12px; border-radius: 8px;
-  font-size: 0.8rem; overflow-x: auto; margin: 6px 0 0;
-}
+.task-input:focus { border-color: #f59e0b; box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.18); }
 
-/* ---------- Layout quadro + chat ---------- */
-.project-layout {
+/* ---------- Quadro Kanban ---------- */
+.kanban-board {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 320px;
-  gap: 16px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 22px;
+  width: 100%;
+  margin: 0 auto;
   align-items: start;
 }
-.project-board-area { min-width: 0; }
+.kanban-column {
+  background: #1c1b16;
+  border: 1px solid rgba(245, 158, 11, 0.2);
+  border-radius: 16px;
+  padding: 18px;
+  min-height: 68vh;
+  transition: border-color 0.15s, background 0.15s;
+}
+.kanban-column.drag-over { border-color: #f59e0b; background: #24221a; }
 
-@media (max-width: 1000px) {
-  .project-layout { grid-template-columns: 1fr; }
+.kanban-column-header {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 14px;
+}
+.kanban-column-header h3 { margin: 0; font-size: 1.1rem; color: #fbbf24; }
+.kanban-count {
+  background: rgba(245, 158, 11, 0.18); color: #fbbf24;
+  border-radius: 999px; padding: 2px 9px; font-size: 0.75rem; font-weight: 700;
 }
 
-/* ---------- Chat do projeto ---------- */
+.kanban-cards { display: flex; flex-direction: column; gap: 12px; }
+.kanban-empty { text-align: center; color: #78716c; font-size: 0.85rem; margin: 20px 0; }
+
+/* ---------- Card (retangular, avatar no canto inferior direito) ---------- */
+.kanban-card {
+  display: flex;
+  flex-direction: column;
+  padding: 16px 18px;          /* sem min-height */
+  background: #0f0f0f;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  cursor: grab;
+  transition: border-color 0.15s, transform 0.1s;
+}
+.kanban-card:hover { border-color: rgba(245, 158, 11, 0.5); }
+.kanban-card:active { cursor: grabbing; transform: scale(0.98); }
+.kanban-card h4 { margin: 0 0 6px; font-size: 1.05rem; color: #f5f5f4; word-break: break-word; }
+.kanban-card-desc {
+  margin: 0 0 10px;
+  font-size: 0.82rem;
+  color: #a8a29e;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Tags */
+.kanban-card-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.kanban-tag {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1.2;
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.kanban-tag-pr       { background: rgba(245, 158, 11, 0.2);  color: #fbbf24; }
+.kanban-tag-revisao  { background: rgba(245, 158, 11, 0.15); color: #fbbf24; }
+.kanban-tag-conflito { background: rgba(239, 68, 68, 0.2);   color: #f87171; }
+.kanban-tag-info     { background: rgba(255, 255, 255, 0.08); color: #d6d3d1; }
+
+/* Aceitar / Rejeitar (visível só para o líder) */
+.kanban-card-revisao {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+.kanban-card-revisao button {
+  flex: 1;
+  padding: 6px 10px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  border: 1px solid;
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.kanban-card-revisao .task-btn-aprovar  { color: #34d399; border-color: #10b981; }
+.kanban-card-revisao .task-btn-devolver { color: #f87171; border-color: #ef4444; }
+.kanban-card-revisao .task-btn-aprovar:hover  { background: rgba(16, 185, 129, 0.15); }
+.kanban-card-revisao .task-btn-devolver:hover { background: rgba(239, 68, 68, 0.15); }
+
+/* Avatares: canto inferior direito */
+.kanban-avatars {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  align-self: flex-end;
+  margin-top: 8px;             
+  padding-top: 0;
+}
+.kanban-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid #0f0f0f;
+  font-size: 0.72rem;
+}
+.kanban-avatars .kanban-avatar + .kanban-avatar { margin-left: -8px; }
+.kanban-avatar-mais {
+  display: inline-flex; align-items: center; justify-content: center;
+  background: #44403c; color: #f5f5f4; font-weight: 700;
+}
+
+/* ---------- Estados usados dentro do modal da tarefa ---------- */
+.task-alert-dark {
+  background-color: rgba(255, 0, 0, 0.1);
+  border-left: 4px solid #ff4d4d;
+  padding: 12px;
+  border-radius: 4px;
+  font-size: 13px;
+  margin-bottom: 15px;
+}
+.task-alert-dark ul { padding-left: 20px; margin-top: 8px; color: #ff9999; }
+.task-erro-dark { color: #ff4d4d; font-size: 13px; margin-top: 10px; font-weight: bold; }
+.task-text-muted { color: #666; font-style: italic; font-size: 13px; }
+
+/* ---------- Chat do projeto (embaixo do quadro) ---------- */
 .project-chat {
   display: flex;
   flex-direction: column;
+  width: 100%;
+  height: 340px;
   background: #1c1b16;
   border: 1px solid rgba(245, 158, 11, 0.25);
   border-radius: 14px;
-  height: 480px;
   overflow: hidden;
 }
 .project-chat-title {
@@ -152,10 +236,17 @@
   gap: 8px;
 }
 .project-chat-empty { text-align: center; color: #78716c; font-size: 0.85rem; margin: 16px 0; }
+.project-chat-form {
+  display: flex;
+  gap: 8px;
+  padding: 10px 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  background: #17160f;
+}
 
 .chat-msg {
   align-self: flex-start;
-  max-width: 85%;
+  max-width: 60%;
   background: rgba(255, 255, 255, 0.06);
   border-radius: 12px 12px 12px 4px;
   padding: 7px 11px;
@@ -168,14 +259,6 @@
 .chat-msg p { margin: 2px 0; font-size: 0.9rem; color: #f5f5f4; word-break: break-word; }
 .chat-msg-autor { font-size: 0.72rem; font-weight: 700; color: #fbbf24; }
 .chat-msg-hora { font-size: 0.68rem; color: #78716c; }
-
-.project-chat-form {
-  display: flex;
-  gap: 8px;
-  padding: 10px 12px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  background: #17160f;
-}
 
 /* ---------- Meus projetos ---------- */
 .my-projects-grid {
@@ -194,12 +277,7 @@
   transition: border-color 0.15s;
 }
 .my-project-card:hover { border-color: rgba(245, 158, 11, 0.6); }
-.my-project-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 10px;
-}
+.my-project-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
 .my-project-top h3 { margin: 0; color: #fbbf24; font-size: 1.05rem; word-break: break-word; }
 .my-project-role {
   flex-shrink: 0;
@@ -245,257 +323,155 @@
 .btn-sair:disabled { opacity: 0.45; cursor: not-allowed; }
 
 .my-project-confirm {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  font-size: 0.85rem;
-  color: #fecaca;
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+  font-size: 0.85rem; color: #fecaca;
 }
 .my-project-confirm span { flex: 1 1 100%; }
 .my-project-confirm .btn-sair,
 .my-project-confirm .task-btn { padding: 8px 14px; }
 
-/* ================= Layout v2: quadro maior e chat embaixo ================= */
-.project-page-wide { max-width: 1500px; padding: 24px 24px 48px; }
-
-.project-layout {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
+.project-chat-list {
+  scrollbar-width: thin;                              /* Firefox */
+  scrollbar-color: rgba(245, 158, 11, 0.5) transparent;
 }
-
-/* Quadro */
-.kanban-board {
-  grid-template-columns: repeat(4, minmax(260px, 1fr));
-  gap: 18px;
+.project-chat-list::-webkit-scrollbar { width: 8px; }
+.project-chat-list::-webkit-scrollbar-track { background: transparent; }
+.project-chat-list::-webkit-scrollbar-thumb {
+  background: rgba(245, 158, 11, 0.4);
+  border-radius: 8px;
 }
-.kanban-column { min-height: 58vh; padding: 14px; }
-.kanban-column-header h3 { font-size: 1rem; }
-.kanban-cards { gap: 12px; }
-.kanban-card { padding: 14px 16px; }
-.kanban-card h4 { font-size: 1rem; }
-.kanban-card-desc {
-  margin: 0 0 8px; font-size: 0.82rem; color: #a8a29e;
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-}
-.kanban-tag-info { background: rgba(255, 255, 255, 0.08); color: #d6d3d1; }
+.project-chat-list::-webkit-scrollbar-thumb:hover { background: rgba(245, 158, 11, 0.7); }
 
-.kanban-avatars { display: flex; align-items: center; margin-top: 10px; }
-.kanban-avatar {
-  width: 26px; height: 26px; border-radius: 50%; object-fit: cover;
-  border: 2px solid #0f0f0f; font-size: 0.72rem;
-}
-.kanban-avatars .kanban-avatar + .kanban-avatar { margin-left: -8px; }
-.kanban-avatar-mais {
-  display: inline-flex; align-items: center; justify-content: center;
-  background: #44403c; color: #f5f5f4; font-weight: 700;
-}
-
-/* Chat embaixo do quadro, em largura total */
-.project-chat { height: 340px; width: 100%; box-sizing: border-box; }
-.chat-msg { max-width: 60%; }
-
-/* Detalhes da tarefa */
-.task-desc { margin: 0; color: #d6d3d1; font-size: 0.92rem; line-height: 1.5; white-space: pre-wrap; }
-.task-links { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
-
-@media (max-width: 1000px) {
-  .kanban-column { min-height: 40vh; }
-  .chat-msg { max-width: 85%; }
-}
-
-/* Fundo que escurece o restante da tela */
-.task-overlay-dark {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
-  background-color: rgba(0, 0, 0, 0.7);
+/* ---------- Ações do cabeçalho + botão "..." de membros ---------- */
+.project-header-acoes {
   display: flex;
   align-items: center;
-  justify-content: center;
-  z-index: 1000;
-}
-
-/* O Modal principal com borda brilhante e tema escuro */
-.task-modal-dark {
-  background-color: #121214; /* Fundo escuro */
-  border: 1px solid #4a3b1c;
-  box-shadow: 0 0 15px rgba(255, 170, 0, 0.3); /* Efeito glow alaranjado/dourado */
-  border-radius: 12px;
-  width: 900px;
-  max-width: 95vw;
-  max-height: 90vh;
-  overflow-y: auto;
-  position: relative;
-  padding: 30px;
-  color: #e1e1e6; /* Texto claro */
-  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-}
-
-/* Botão de fechar */
-.task-close-dark {
-  position: absolute;
-  top: 15px;
-  right: 20px;
-  background: transparent;
-  border: none;
-  color: #888;
-  font-size: 24px;
-  cursor: pointer;
-}
-.task-close-dark:hover { color: #fff; }
-
-/* Grid para separar as colunas da esquerda e direita */
-.task-layout-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 30px;
-}
-
-/* Coluna Direita (Caixa mais escura igual a imagem) */
-.task-col-right {
-  background-color: #1a1a1e;
-  border: 1px solid #29292e;
-  border-radius: 10px;
-  padding: 20px;
-}
-
-/* Título e Badge de Status */
-.task-header-dark {
-  display: flex;
-  align-items: center;
-  gap: 15px;
-  margin-bottom: 25px;
-}
-.task-header-dark h2 {
-  margin: 0;
-  font-size: 28px;
-  font-weight: 800;
-  color: #fff;
-}
-.task-badge-dark {
-  background-color: transparent;
-  border: 1px solid #6b46c1; /* Borda roxa da imagem */
-  color: #9f7aea; /* Texto roxo */
-  padding: 4px 12px;
-  border-radius: 20px;
-  font-size: 13px;
-  font-weight: bold;
-}
-
-/* Títulos das Seções */
-.task-section-dark h3 {
-  font-size: 18px;
-  font-weight: bold;
-  color: #fff;
-  margin-bottom: 10px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.task-section-dark p {
-  font-size: 14px;
-  color: #a8a8b3;
-  line-height: 1.5;
-}
-
-/* Anexos */
-.task-anexos-list {
-  display: flex;
-  flex-wrap: wrap;
   gap: 10px;
 }
-.anexo-chip {
-  background-color: transparent;
-  border: 1px solid #555;
-  color: #ccc;
-  padding: 6px 12px;
-  border-radius: 6px;
-  font-size: 12px;
-  text-decoration: none;
+
+.membros-wrapper { position: relative; }
+
+.membros-btn {
+  width: 54px;
+  height: 34px;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  justify-content: center;
+  padding: 0 0 8px;          /* antes: padding-top: 6px */
+  box-sizing: border-box;
+  background: transparent;
+  color: #fbbf24;
+  border: 1px solid rgba(245, 158, 11, 0.6);
+  border-radius: 10px;
+  font-size: 1.4rem;
+  font-weight: 800;
+  letter-spacing: 1px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.15s;
 }
-.anexo-chip:hover { border-color: #fff; color: #fff; }
+.membros-btn:hover,
+.membros-btn.ativo { background: rgba(245, 158, 11, 0.15); }
 
-/* Avatares dos Desenvolvedores */
-.task-devs-list {
-  display: flex;
-  gap: 15px;
-  margin-top: 10px;
+.membros-popup {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  width: 290px;
+  z-index: 50;
+  background: #121214;
+  border: 1px solid rgba(255, 183, 0, 0.4);
+  border-radius: 14px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.8), 0 0 18px rgba(255, 183, 0, 0.15);
+  overflow: hidden;
 }
-.dev-avatar-wrapper {
+
+.membros-header {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 5px;
+  justify-content: space-between;
+  padding: 14px 16px;
+  background: #18181b;
+  color: #fbbf24;
+  font-weight: 700;
+  border-bottom: 1px solid rgba(255, 183, 0, 0.25);
 }
-.dev-avatar {
-  width: 45px;
-  height: 45px;
+.membros-total {
+  background: rgba(245, 158, 11, 0.18);
+  border-radius: 999px;
+  padding: 2px 9px;
+  font-size: 0.75rem;
+}
+
+.membros-vazio { margin: 0; padding: 16px; color: #a1a1aa; font-size: 0.9rem; }
+
+.membros-lista {
+  list-style: none;
+  margin: 0;
+  padding: 6px;
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.membro-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  color: #e1e1e6;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+.membro-item:hover { background: rgba(255, 255, 255, 0.06); }
+
+/* Líder destacado */
+.membro-item.lider {
+  background: rgba(255, 183, 0, 0.1);
+  border-color: rgba(255, 183, 0, 0.45);
+}
+.membro-item.lider:hover { background: rgba(255, 183, 0, 0.18); }
+
+.membro-avatar {
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
   object-fit: cover;
   border: 2px solid #333;
+  flex-shrink: 0;
 }
-.dev-avatar-wrapper span {
-  font-size: 12px;
-  color: #ccc;
+.membro-item.lider .membro-avatar { border-color: #ffb700; }
+
+.membro-nome {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-/* Repositórios e Links na Coluna Direita */
-.repo-link-dark {
-  font-size: 13px;
-  margin-bottom: 8px;
+.membro-selo {
+  flex-shrink: 0;
+  background: #ffb700;
+  color: #121212;
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
 }
-.repo-link-dark .repo-label { color: #f6e05e; font-weight: bold; margin-right: 5px; } /* Texto amarelo ouro */
-.repo-link-dark a { color: #8257e5; text-decoration: underline; word-break: break-all; }
 
-/* Formulário de Pull Request */
-.task-pr-form-dark {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+/* ---------- Responsivo ---------- */
+@media (max-width: 1280px) {
+  .project-page { padding-left: 16px; padding-right: 16px; }
 }
-.task-pr-form-dark input {
-  background-color: #121214;
-  border: 1px solid #323238;
-  color: #fff;
-  padding: 10px;
-  border-radius: 6px;
-  font-size: 14px;
-}
-.task-pr-form-dark button, .task-btn-verificar {
-  background-color: #8257e5; /* Roxo */
-  color: #fff;
-  border: none;
-  padding: 10px 15px;
-  border-radius: 6px;
-  cursor: pointer;
-  font-weight: bold;
-  margin-top: 10px;
-}
-.task-pr-form-dark button:disabled, .task-btn-verificar:disabled { background-color: #444; cursor: not-allowed; }
-
-/* Alerta de Conflito */
-.task-alert-dark {
-  background-color: rgba(255, 0, 0, 0.1);
-  border-left: 4px solid #ff4d4d;
-  padding: 12px;
-  border-radius: 4px;
-  font-size: 13px;
-  margin-bottom: 15px;
-}
-.task-alert-dark ul { padding-left: 20px; margin-top: 8px; color: #ff9999; }
-.task-erro-dark { color: #ff4d4d; font-size: 13px; margin-top: 10px; font-weight: bold; }
-.task-text-muted { color: #666; font-style: italic; font-size: 13px; }
-
-/* Responsividade Básica */
-@media (max-width: 768px) {
-  .task-layout-grid {
-    grid-template-columns: 1fr;
-  }
+@media (max-width: 600px) {
+  .kanban-board { grid-template-columns: 1fr; }
 }

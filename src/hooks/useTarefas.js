@@ -12,15 +12,6 @@ const headers = () => {
   };
 };
 
-const lerIdUsuario = () => {
-  try {
-    const u = JSON.parse(localStorage.getItem('user') || 'null') || {};
-    return u.id ?? null;
-  } catch {
-    return null;
-  }
-};
-
 // Mostra a mensagem que o back-end enviou (RegraNegocio, AcessoNegado...)
 async function lerErro(res) {
   try {
@@ -45,18 +36,20 @@ const normalizar = (t) => ({
   status: t.statusTarefa ?? t.statusKanban ?? t.status ?? 'A_FAZER',
   urlPullRequest: t.urlPullRequest ?? t.urlPr ?? '',
   statusPr: t.statusPr ?? null,
-  idResponsavel: t.idResponsavel ?? null,
-  responsaveis: t.idResponsavel != null
-    ? [{ id: t.idResponsavel, nome: t.nomeResponsavel ?? '' }]
-    : [],
+  idsResponsaveis: Array.isArray(t.idsResponsaveis) ? t.idsResponsaveis : [],
+  responsaveis: [], // O Kanban preenche isso cruzando os IDs com a lista de membros do projeto
   linkRepositorio: t.linkRepositorio ?? '',
   links: Array.isArray(t.links) ? t.links : [],
+  instrucoesResolucao: Array.isArray(t.instrucoesResolucao) ? t.instrucoesResolucao : [],
 });
+
+const MAX_LINKS = 10;
 
 export function useTarefas(idProjeto) {
   const [tarefas, setTarefas] = useState([]);
   const [carregando, setCarregando] = useState(Boolean(idProjeto));
   const [erro, setErro] = useState('');
+  const [idLider, setIdLider] = useState(null);
 
   useEffect(() => {
     if (!idProjeto || !USAR_API) {
@@ -73,10 +66,20 @@ export function useTarefas(idProjeto) {
     return () => { ativo = false; };
   }, [idProjeto]);
 
+  // Busca o líder (criador) do projeto
+  useEffect(() => {
+    if (!idProjeto || !USAR_API) return undefined;
+    let ativo = true;
+    chamar(`/api/projetos/${idProjeto}/lider`)
+      .then((p) => ativo && setIdLider(p.idCriador ?? p.criador?.id ?? p.idLider ?? null))
+      .catch((e) => { console.error('Erro ao buscar líder:', e.message); if (ativo) setIdLider(null); });
+    return () => { ativo = false; };
+  }, [idProjeto]);
+
   const atualizar = (id, campos) =>
     setTarefas((atual) => atual.map((t) => (t.id === id ? { ...t, ...campos } : t)));
 
-  // Aplica a resposta do servidor sem apagar os campos que só existem no front por enquanto
+  // Aplica a resposta do servidor sem apagar os campos que só existem no front
   const aplicarResposta = (id, resp) => {
     const novo = normalizar(resp);
     setTarefas((atual) =>
@@ -95,39 +98,45 @@ export function useTarefas(idProjeto) {
     );
   };
 
-  /**
-   * dados: { titulo, descricao, responsaveis: [{id, nome, foto}], linkRepositorio, links }
-   * TEMPORÁRIO: ao back-end vão só o título e o 1º responsável; o resto fica só no front.
-   */
   const criarTarefa = async (dados) => {
+    const responsaveisObj = dados.responsaveis || [];
+    const linksSeguros = dados.links || [];
+
+    const idsResponsaveis = responsaveisObj
+      .map((r) => Number(r.id))
+      .filter((id) => Number.isFinite(id));
+
     const extras = {
-      descricao: dados.descricao,
-      responsaveis: dados.responsaveis,
-      linkRepositorio: dados.linkRepositorio,
-      links: dados.links,
+      descricao: dados.descricao || null,
+      responsaveis: responsaveisObj,
+      linkRepositorio: dados.linkRepositorio || null,
+      links: linksSeguros,
     };
 
     if (!USAR_API) {
       setTarefas((a) => [...a, {
         id: Date.now(), titulo: dados.titulo, status: 'A_FAZER',
-        urlPullRequest: '', statusPr: null, idResponsavel: null, ...extras,
+        urlPullRequest: '', statusPr: null, idsResponsaveis, ...extras,
       }]);
       return;
     }
 
-    // Só ids numéricos vão ao back-end; sem responsável válido, quem cria é o responsável
-    const idResponsavel =
-      dados.responsaveis.map((r) => r.id).find((id) => Number.isFinite(Number(id))) ?? lerIdUsuario();
+    const payload = JSON.stringify({
+      idProjeto: Number(idProjeto),
+      titulo: dados.titulo,
+      descricao: extras.descricao,
+      idsResponsaveis,
+      linkRepositorio: extras.linkRepositorio,
+      links: extras.links,
+    });
 
     const criada = normalizar(
-      await chamar('/tarefas', {
-        method: 'POST',
-        body: JSON.stringify({ idProjeto: Number(idProjeto), titulo: dados.titulo, idResponsavel }),
-      })
+      await chamar('/tarefas', { method: 'POST', body: payload })
     );
+
     setTarefas((a) => [
       ...a,
-      { ...criada, ...extras, responsaveis: extras.responsaveis.length ? extras.responsaveis : criada.responsaveis },
+      { ...criada, responsaveis: extras.responsaveis },
     ]);
   };
 
@@ -153,7 +162,6 @@ export function useTarefas(idProjeto) {
       atualizar(id, { urlPullRequest: url, statusPr: null });
       return;
     }
-    // Envia os dois nomes até eu ver o VincularPullRequestDTO; o Spring ignora o que não existe
     const resp = await chamar(`/tarefas/${id}/pull-request`, {
       method: 'PUT',
       body: JSON.stringify({ url, urlPullRequest: url }),
@@ -167,8 +175,29 @@ export function useTarefas(idProjeto) {
     aplicarResposta(id, resp);
   };
 
+  const adicionarLink = async (id, url) => {
+    const tarefa = tarefas.find((t) => t.id === id);
+    if (!tarefa) throw new Error('Tarefa não encontrada.');
+
+    const atuais = tarefa.links ?? [];
+    if (atuais.includes(url)) throw new Error('Este link já foi anexado.');
+    if (atuais.length >= MAX_LINKS) throw new Error(`Máximo de ${MAX_LINKS} anexos por tarefa.`);
+
+    if (!USAR_API) {
+      atualizar(id, { links: [...atuais, url] });
+      return;
+    }
+
+    const resp = await chamar(`/tarefas/${id}/links`, {
+      method: 'POST',
+      body: JSON.stringify({ url }),
+    });
+    aplicarResposta(id, resp);
+  };
+
   return {
-    tarefas, carregando, erro,
+    tarefas, carregando, erro, idLider,
     criarTarefa, moverTarefa, salvarPullRequest, verificarPullRequest,
+    adicionarLink,
   };
 }
