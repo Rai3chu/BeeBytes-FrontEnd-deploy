@@ -7,7 +7,6 @@ import { urlImagem } from '../services/api';
 
 const API_BASE = 'http://localhost:8080';          
 const POSTS_URL = `${API_BASE}/api/postagens`;
-// Ajuste esta rota caso o @RequestMapping do seu NoticiaController seja diferente.
 const NOTICIAS_URL = `${API_BASE}/api/noticias`;
 const comentariosUrl = (id) => `${API_BASE}/postagens/${id}/comentarios`; 
 const TAMANHO_PAGINA = 20;
@@ -231,6 +230,36 @@ function ComentariosModal({ post, usuario, onFechar, onCriado }) {
 /* ---------- Página ---------- */
 export default function NewsPage({ onAbrirPerfil }) {
   const [activeTab, setActiveTab] = useState('posts'); // 'posts' ou 'tech'
+  
+  const [menuAbertoId, setMenuAbertoId] = useState(null);
+
+  const handleDeletarPost = async (id, e) => {
+    // Só chama o stopPropagation se o evento existir
+    if (e) {
+      e.stopPropagation(); 
+    }
+
+    if (!window.confirm('Tem certeza que deseja deletar esta postagem?')) return;
+
+    try {
+      const res = await fetch(`${POSTS_URL}/${id}`, {
+        method: 'DELETE',
+        headers: authHeaders(),
+      });
+      
+      if (!res.ok && res.status !== 404) {
+         throw new Error(`Erro do servidor: HTTP ${res.status}`);
+      }
+      
+      // Remove do feed instantaneamente
+      setPosts((atuais) => atuais.filter((p) => String(p.id) !== String(id)));
+      setMenuAbertoId(null);
+      
+    } catch (erro) {
+      console.error("Erro ao deletar a postagem:", erro);
+      alert('Houve um erro. Atualize a página e tente novamente.');
+    }
+  };
 
     // Usuário logado: atualiza sozinho quando o AppShell ou o ProfilePage mudam o localStorage
   const [usuario, setUsuario] = useState(lerUsuarioLogado);
@@ -453,23 +482,55 @@ Notícias
 
                 {posts.map((post) => (
                   <article className="post-card" key={post.id}>
-                    <div className="post-header-info">
-                      <Avatar
-                        src={fotoDoAutor(post, usuario)}
-                        nome={post.author}
-                        className="post-user-avatar"
-                      />
-                      <div>
-                        <h4>{post.author}</h4>
-                        <span>
-                          {post.role && `${post.role} • `}
-                          {formatarTempo(post.createdAt)}
-                        </span>
+                    <div className="post-header-container" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                      
+                      <div className="post-header-info">
+                        <Avatar
+                          src={fotoDoAutor(post, usuario)}
+                          nome={post.author}
+                          className="post-user-avatar"
+                        />
+                        <div>
+                          <h4>{post.author}</h4>
+                          <span>
+                            {post.role && `${post.role} • `}
+                            {formatarTempo(post.createdAt)}
+                          </span>
+                        </div>
                       </div>
+
+                      {/* MENU DE TRÊS PONTOS */}
+                      {post.author === usuario.nome && (
+                        <div className="post-options-menu" style={{ position: 'relative' }}>
+                          <button
+                            className="options-dots-btn"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setMenuAbertoId(menuAbertoId === post.id ? null : post.id);
+                            }}
+                            title="Opções"
+                          >
+                            &#8942;
+                          </button>
+                          
+                          {menuAbertoId === post.id && (
+                            <div className="options-dropdown">
+                              <button
+                                className="delete-post-btn"
+                                onClick={(e) => handleDeletarPost(post.id, e)}
+                              >
+                                Deletar postagem
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                      
                     </div>
 
                     <p className="post-content">{post.content}</p>
 
+                    {/* BOTÕES DE CURTIR E COMENTAR RESTAURADOS AQUI */}
                     <div className="post-actions">
                       <button
                         className={`action-btn ${post.likedByMe ? 'liked' : ''}`}

@@ -5,7 +5,6 @@ import KanbanBoard from '../components/KanbanBoard';
 import TaskModal from '../components/TaskModal';
 import CriarTarefaModal from '../components/CriarTarefaModal';
 import ProjectChat from '../components/ProjectChat';
-import MembrosProjeto from '../components/MembrosProjeto';
 import MeusProjetos from '../components/MeusProjetos';
 import { urlImagem } from '../services/api';
 import './ProjectPage.css';
@@ -20,6 +19,17 @@ const lerUsuario = () => {
   }
 };
 
+// Aceita erro em texto puro ou em JSON ({ message | mensagem | erro | error })
+async function lerMensagemErro(res) {
+  const texto = await res.text();
+  try {
+    const json = JSON.parse(texto);
+    return json.message ?? json.mensagem ?? json.erro ?? json.error ?? texto;
+  } catch {
+    return texto || 'Não foi possível concluir a ação.';
+  }
+}
+
 export default function ProjectPage() {
   const { idProjeto } = useParams();
   const {
@@ -32,8 +42,20 @@ export default function ProjectPage() {
   const [criando, setCriando] = useState(false);
   const [membrosApi, setMembrosApi] = useState([]);
 
+  // Novo estado para o Modal de Detalhes (ao clicar nos 3 pontinhos)
+  const [detalhesAberto, setDetalhesAberto] = useState(false);
+  const [detalhesProjeto, setDetalhesProjeto] = useState({ titulo: 'Carregando...', descricao: '' });
+
+  // Encerramento do projeto
+  const [statusProjeto, setStatusProjeto] = useState(null); // { status, motivoCancelamento, ... }
+  const [confirmando, setConfirmando] = useState(null);     // 'finalizar' | 'cancelar' | null
+  const [motivo, setMotivo] = useState('');
+  const [erroEncerrar, setErroEncerrar] = useState('');
+  const [enviando, setEnviando] = useState(false);
+
   const idUsuario = Number(lerUsuario().id);
   const ehLider = idLider != null && Number(idLider) === idUsuario;
+  const encerrado = Boolean(statusProjeto && statusProjeto.status !== 'EM_ANDAMENTO');
 
   // Busca os membros do projeto (criador + candidaturas aprovadas)
   useEffect(() => {
@@ -46,6 +68,56 @@ export default function ProjectPage() {
       .then((res) => (res.ok ? res.json() : []))
       .then((dados) => ativo && setMembrosApi(Array.isArray(dados) ? dados : []))
       .catch(() => ativo && setMembrosApi([]));
+    return () => { ativo = false; };
+  }, [idProjeto]);
+
+  // Busca o status do projeto (EM_ANDAMENTO, CONCLUIDO, CANCELADO)
+  useEffect(() => {
+    if (!idProjeto) return undefined;
+    let ativo = true;
+    const token = localStorage.getItem('token');
+    fetch(`${API_BASE}/api/projetos/${idProjeto}/status`, {
+      headers: { ...(token && { Authorization: `Bearer ${token}` }) },
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((d) => ativo && setStatusProjeto(d))
+      .catch(() => {});
+    return () => { ativo = false; };
+  }, [idProjeto]);
+
+  // Busca Título e Descrição do Projeto
+  useEffect(() => {
+    if (!idProjeto) return undefined;
+    let ativo = true;
+    const token = localStorage.getItem('token');
+    
+    fetch(`${API_BASE}/api/projetos/${idProjeto}`, {
+      headers: { ...(token && { Authorization: `Bearer ${token}` }) },
+    })
+      .then((res) => {
+        if (!res.ok) throw new Error("Erro ao buscar detalhes");
+        return res.json();
+      })
+      .then((d) => {
+        if (ativo && d) {
+          console.log("Dados do projeto recebidos:", d); // Para debug no F12
+          setDetalhesProjeto({ 
+            titulo: d.nomeProjeto || d.titulo || d.nome || `Projeto #${idProjeto}`, 
+            descricao: d.descricao || '' 
+          });
+        }
+      })
+      .catch((err) => {
+        console.error(err);
+        if (ativo) {
+          // Fallback caso a API falhe, para não ficar travado no "Carregando..."
+          setDetalhesProjeto({ 
+            titulo: `Projeto #${idProjeto}`, 
+            descricao: 'Não foi possível carregar os detalhes do projeto.' 
+          });
+        }
+      });
+      
     return () => { ativo = false; };
   }, [idProjeto]);
 
@@ -80,24 +152,74 @@ export default function ProjectPage() {
   if (!idProjeto) return <MeusProjetos />;
 
   const criar = async (dados) => {
+    if (encerrado) return;
     await criarTarefa(dados);   // se falhar, o modal mostra o erro e continua aberto
     setCriando(false);
   };
 
-  const mover = (id, status) =>
-    moverTarefa(id, status).catch((e) => alert(e.message || 'Não foi possível mover a tarefa.'));
+  const mover = (id, status) => {
+    if (encerrado) return undefined;
+    return moverTarefa(id, status).catch((e) =>
+      alert(e.message || 'Não foi possível mover a tarefa.')
+    );
+  };
+
+  const fecharConfirmacao = () => {
+    if (enviando) return;
+    setConfirmando(null);
+    setMotivo('');
+    setErroEncerrar('');
+  };
+
+  const encerrar = async () => {
+    setEnviando(true);
+    setErroEncerrar('');
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch(`${API_BASE}/api/projetos/${idProjeto}/${confirmando}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token && { Authorization: `Bearer ${token}` }),
+        },
+        body: JSON.stringify(confirmando === 'cancelar' ? { motivo } : {}),
+      });
+      if (!res.ok) throw new Error(await lerMensagemErro(res));
+      setStatusProjeto(await res.json());
+      setConfirmando(null);
+      setMotivo('');
+      setDetalhesAberto(false); // Fecha o modal de detalhes caso esteja aberto
+    } catch (e) {
+      setErroEncerrar(e.message);
+    } finally {
+      setEnviando(false);
+    }
+  };
 
   return (
     <div className="project-page project-page-wide">
       <header className="project-header">
         <h2>Quadro de tarefas</h2>
         <div className="project-header-acoes">
-          {ehLider && (
+          {ehLider && !encerrado && (
             <button className="task-btn" onClick={() => setCriando(true)}>+ Nova tarefa</button>
           )}
-          <MembrosProjeto membros={membrosApi} />
+          {/* Botão de 3 pontinhos que abre os detalhes */}
+          <button className="task-btn task-btn-icon" onClick={() => setDetalhesAberto(true)}>
+            •••
+          </button>
         </div>
       </header>
+
+      {encerrado && (
+        <div className={`project-banner project-banner-${statusProjeto.status.toLowerCase()}`}>
+          {statusProjeto.status === 'CONCLUIDO'
+            ? '✅ Este projeto foi concluído. O quadro está somente para leitura.'
+            : `🚫 Este projeto foi cancelado${
+                statusProjeto.motivoCancelamento ? `: ${statusProjeto.motivoCancelamento}` : '.'
+              }`}
+        </div>
+      )}
 
       <div className="project-layout">
         <div className="project-board-area">
@@ -110,6 +232,7 @@ export default function ProjectPage() {
               onAbrir={(t) => setIdAberta(t.id)}
               idUsuario={idUsuario}
               ehLider={ehLider}
+              somenteLeitura={encerrado}
             />
           )}
         </div>
@@ -117,7 +240,54 @@ export default function ProjectPage() {
         <ProjectChat idProjeto={idProjeto} membros={membrosApi} />
       </div>
 
-      {criando && ehLider && (
+      {/* =========================================
+          MODAL DE DETALHES DO PROJETO 
+          ========================================= */}
+      {detalhesAberto && (
+        <div className="modal-overlay modal-blur" onClick={() => setDetalhesAberto(false)}>
+          <div className="modal-detalhes-container" onClick={(e) => e.stopPropagation()}>
+            
+            <header className="detalhes-header">
+              <h2>{detalhesProjeto.titulo}</h2>
+              <button className="detalhes-close" onClick={() => setDetalhesAberto(false)}>&times;</button>
+            </header>
+
+            <div className="detalhes-body">
+              <div className="detalhes-section">
+                <h3>Descrição</h3>
+                <p className="descricao-texto">
+                  {detalhesProjeto.descricao || 'Nenhuma descrição fornecida para este projeto.'}
+                </p>
+              </div>
+
+              <div className="detalhes-section">
+                <h3>Membros do Projeto</h3>
+                <div className="membros-grid">
+                  {membros.map((m) => (
+                    <div key={m.id} className="membro-card">
+                      <img src={m.foto || 'https://via.placeholder.com/40'} alt={m.nome} className="membro-avatar" />
+                      <span>{m.nome}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {ehLider && !encerrado && (
+              <div className="detalhes-footer">
+                <button className="task-btn task-btn-ok" onClick={() => { setConfirmando('finalizar'); setDetalhesAberto(false); }}>
+                  Concluir projeto
+                </button>
+                <button className="task-btn task-btn-perigo" onClick={() => { setConfirmando('cancelar'); setDetalhesAberto(false); }}>
+                  Cancelar projeto
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {criando && ehLider && !encerrado && (
         <CriarTarefaModal membros={membros} onCriar={criar} onFechar={() => setCriando(false)} />
       )}
 
@@ -129,9 +299,48 @@ export default function ProjectPage() {
           onVerificar={verificarPullRequest}
           onAdicionarLink={adicionarLink}
           onMover={moverTarefa}
-          ehLider={ehLider}
-          ehResponsavel={(tarefaAberta.idsResponsaveis ?? []).map(Number).includes(idUsuario)}
+          ehLider={ehLider && !encerrado}
+          ehResponsavel={
+            !encerrado && (tarefaAberta.idsResponsaveis ?? []).map(Number).includes(idUsuario)
+          }
         />
+      )}
+
+      {/* =========================================
+          MODAL DE CONFIRMAÇÃO (CONCLUIR/CANCELAR) 
+          ========================================= */}
+      {confirmando && (
+        <div className="modal-overlay modal-blur" onClick={fecharConfirmacao}>
+          <div className="modal-box" onClick={(e) => e.stopPropagation()}>
+            <h3>{confirmando === 'finalizar' ? 'Concluir projeto?' : 'Cancelar projeto?'}</h3>
+            <p>Essa ação não pode ser desfeita e o quadro ficará somente para leitura.</p>
+
+            {confirmando === 'cancelar' && (
+              <textarea
+                placeholder="Motivo do cancelamento (obrigatório)"
+                value={motivo}
+                maxLength={500}
+                onChange={(e) => setMotivo(e.target.value)}
+                style={{ width: '100%', minHeight: '80px', marginTop: '10px', padding: '10px', borderRadius: '8px' }}
+              />
+            )}
+
+            {erroEncerrar && <p className="project-msg project-msg-erro">{erroEncerrar}</p>}
+
+            <div className="modal-acoes">
+              <button className="task-btn" disabled={enviando} onClick={fecharConfirmacao}>
+                Voltar
+              </button>
+              <button
+                className={`task-btn ${confirmando === 'cancelar' ? 'task-btn-perigo' : 'task-btn-ok'}`}
+                disabled={enviando || (confirmando === 'cancelar' && !motivo.trim())}
+                onClick={encerrar}
+              >
+                {enviando ? 'A salvar...' : 'Confirmar'}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

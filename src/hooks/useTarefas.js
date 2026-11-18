@@ -142,20 +142,21 @@ export function useTarefas(idProjeto) {
 
   // Move na tela na hora e reverte se o servidor recusar
   const moverTarefa = async (id, novoStatus) => {
-    const anterior = tarefas.find((t) => t.id === id);
-    if (!anterior || anterior.status === novoStatus) return;
-    atualizar(id, { status: novoStatus });
-    if (!USAR_API) return;
-    try {
-      await chamar(`/tarefas/${id}/status`, {
-        method: 'PATCH',
-        body: JSON.stringify({ status: novoStatus }),
-      });
-    } catch (e) {
-      atualizar(id, { status: anterior.status });
-      throw e;
-    }
-  };
+  const anterior = tarefas.find((t) => t.id === id);
+  if (!anterior || anterior.status === novoStatus) return;
+  atualizar(id, { status: novoStatus });
+  if (!USAR_API) return;
+  try {
+    const resp = await chamar(`/tarefas/${id}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status: novoStatus }),
+    });
+    aplicarResposta(id, resp);
+  } catch (e) {
+    atualizar(id, { status: anterior.status });
+    throw e;
+  }
+};
 
   const salvarPullRequest = async (id, url) => {
     if (!USAR_API) {

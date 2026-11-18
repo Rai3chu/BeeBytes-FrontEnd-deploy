@@ -46,6 +46,8 @@ export default function TaskModal({
   const statusTitulo = COLUNAS.find((c) => c.chave === statusAtual)?.titulo ?? statusAtual;
   const emAndamento = statusAtual === 'EM_ANDAMENTO';
   const conflito = tarefa.statusPr === 'BLOQUEADA_POR_CONFLITO';
+  // O back só verifica o PR enquanto a tarefa está em Em Andamento ou Em Revisão
+  const podeVerificar = statusAtual === 'EM_ANDAMENTO' || statusAtual === 'EM_REVISAO';
 
   const responsaveis = tarefa.responsaveis?.length ? tarefa.responsaveis : (tarefa.idsResponsaveis ?? []);
   const links = tarefa.links ?? [];
@@ -191,11 +193,14 @@ export default function TaskModal({
             <section className="task-section-dark" style={{ marginTop: '20px' }}>
               <h3>Pull Request / Integração:</h3>
 
+              {/* RF16: alerta vermelho com instruções de Git */}
               {conflito && (
                 <div className="task-alert-dark">
                   <strong>⚠️ Conflito detetado.</strong>
                   {instrucoes.length > 0 ? (
-                    <ul>{instrucoes.map((passo, i) => <li key={i}>{passo}</li>)}</ul>
+                    <ul style={{ listStyle: 'none', paddingLeft: 0 }}>
+                      {instrucoes.map((passo, i) => <li key={i}>{passo}</li>)}
+                    </ul>
                   ) : (
                     <p>Resolva os conflitos localmente e faça push.</p>
                   )}
@@ -221,14 +226,25 @@ export default function TaskModal({
                 <p className="task-text-muted">Mova a tarefa para "Em Andamento" para enviar um PR.</p>
               )}
 
-              {tarefa.urlPullRequest && (
-                <button
-                  className="task-btn-verificar"
-                  disabled={ocupado}
-                  onClick={() => executar(() => onVerificar(tarefa.id), 'Falha ao verificar PR.')}
-                >
-                  {ocupado ? 'A verificar...' : 'Verificar Status do PR'}
-                </button>
+              {/* RF17: Verificar Novamente */}
+              {tarefa.urlPullRequest && podeVerificar && (
+                <>
+                  {tarefa.statusPr === 'LIMPO' && (
+                    <p className="task-text-muted">✅ Sem conflitos com a branch de destino.</p>
+                  )}
+                  {tarefa.statusPr === 'PENDENTE_VERIFICACAO' && (
+                    <p className="task-text-muted">
+                      O GitHub ainda está calculando. Aguarde alguns segundos e clique em "Verificar Novamente".
+                    </p>
+                  )}
+                  <button
+                    className="task-btn-verificar"
+                    disabled={ocupado}
+                    onClick={() => executar(() => onVerificar(tarefa.id), 'Falha ao verificar PR.')}
+                  >
+                    {ocupado ? 'Verificando...' : 'Verificar Novamente'}
+                  </button>
+                </>
               )}
               {erro && <p className="task-erro-dark">{erro}</p>}
             </section>
@@ -260,27 +276,27 @@ export default function TaskModal({
               )}
 
               {statusAtual === 'EM_REVISAO' && (
-               ehLider ? (
-                 <div className="task-revisao-acoes">
-                   <button
-                     className="task-btn-aprovar"
-                     disabled={ocupado}
-                     onClick={() => mudarStatus('CONCLUIDO', 'Não foi possível aceitar a revisão.')}
-                   >
-                     Aceitar revisão
-                   </button>
-                   <button
-                     className="task-btn-devolver"
-                     disabled={ocupado}
-                     onClick={() => mudarStatus('EM_ANDAMENTO', 'Não foi possível rejeitar a revisão.')}
-                   >
-                     Rejeitar revisão
-                   </button>
-                 </div>
-               ) : (
-                 <p className="task-text-muted">Aguardando validação do líder do projeto.</p>
-               )
-             )}
+                ehLider ? (
+                  <div className="task-revisao-acoes">
+                    <button
+                      className="task-btn-aprovar"
+                      disabled={ocupado}
+                      onClick={() => mudarStatus('CONCLUIDO', 'Não foi possível aceitar a revisão.')}
+                    >
+                      Aceitar revisão
+                    </button>
+                    <button
+                      className="task-btn-devolver"
+                      disabled={ocupado}
+                      onClick={() => mudarStatus('EM_ANDAMENTO', 'Não foi possível rejeitar a revisão.')}
+                    >
+                      Rejeitar revisão
+                    </button>
+                  </div>
+                ) : (
+                  <p className="task-text-muted">Aguardando validação do líder do projeto.</p>
+                )
+              )}
 
               {statusAtual === 'CONCLUIDO' && (
                 <p className="task-text-muted">Tarefa concluída e validada pelo líder.</p>

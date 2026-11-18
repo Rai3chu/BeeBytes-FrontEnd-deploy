@@ -687,3 +687,67 @@
   color: #d8d4c5;       
   white-space: pre-wrap;
 }
+
+/* Botão dos 3 pontinhos */
+.options-dots-btn {
+  background: transparent;
+  border: none;
+  font-size: 1.25rem;
+  font-weight: bold;
+  color: #888; /* Cinzento mais suave para tema escuro */
+  cursor: pointer;
+  padding: 4px 8px;
+  line-height: 1;
+  border-radius: 4px;
+  transition: background-color 0.2s, color 0.2s;
+}
+
+.options-dots-btn:hover {
+  color: #fff;
+  background-color: rgba(255, 255, 255, 0.1); /* Realce subtil ao passar o rato */
+}
+
+/* Caixa do menu suspenso */
+.options-dropdown {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px); /* Adiciona um pequeno espaçamento abaixo do botão */
+  background-color: #262626; /* Fundo escuro a combinar com o card */
+  border: 1px solid #3a3a3a; /* Borda escura subtil */
+  border-radius: 8px;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5); /* Sombra mais forte para destacar no fundo escuro */
+  z-index: 10;
+  min-width: 160px;
+  overflow: hidden;
+  animation: dropdownFade 0.15s ease-out; /* Animação suave ao abrir */
+}
+
+/* Botão de deletar dentro do menu */
+.delete-post-btn {
+  width: 100%;
+  background: none;
+  border: none;
+  text-align: left;
+  padding: 12px 16px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: #ff6b6b; /* Vermelho mais claro e vibrante, ideal para fundos escuros */
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.delete-post-btn:hover {
+  background-color: rgba(255, 107, 107, 0.1); /* Fundo avermelhado muito subtil ao passar o rato */
+}
+
+/* Animação extra para o menu aparecer suavemente */
+@keyframes dropdownFade {
+  from {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

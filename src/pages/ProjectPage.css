@@ -146,7 +146,8 @@
 }
 .kanban-tag-pr       { background: rgba(245, 158, 11, 0.2);  color: #fbbf24; }
 .kanban-tag-revisao  { background: rgba(245, 158, 11, 0.15); color: #fbbf24; }
-.kanban-tag-conflito { background: rgba(239, 68, 68, 0.2);   color: #f87171; }
+.kanban-tag-conflito {
+ background: rgba(220, 53, 69, 0.15);  color: #ff6b6b; border: 1px solid rgba(220, 53, 69, 0.5);}
 .kanban-tag-info     { background: rgba(255, 255, 255, 0.08); color: #d6d3d1; }
 
 /* Aceitar / Rejeitar (visível só para o líder) */
@@ -474,4 +475,115 @@
 }
 @media (max-width: 600px) {
   .kanban-board { grid-template-columns: 1fr; }
+}
+
+/* =========================================
+   MODAL DE DETALHES DO PROJETO 
+   ========================================= */
+
+/* O container principal do modal */
+.modal-detalhes-container {
+  background-color: #121212; /* Fundo bem escuro como a task */
+  border: 1px solid rgba(255, 165, 0, 0.2); /* Borda laranja bem suave */
+  box-shadow: 0 0 25px rgba(255, 165, 0, 0.15); /* O "Glow" em volta do modal */
+  width: 100%;
+  max-width: 600px; /* Menor que a task, mas com bom espaço */
+  border-radius: 12px;
+  padding: 30px;
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* Cabeçalho do modal */
+.detalhes-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid #2a2a2a;
+  padding-bottom: 15px;
+}
+
+.detalhes-header h2 {
+  margin: 0;
+  font-size: 1.8rem;
+  font-weight: bold;
+  color: #ffffff; /* Título branco para combinar com a task */
+}
+
+.detalhes-close {
+  background: none;
+  border: none;
+  color: #888;
+  font-size: 1.5rem;
+  cursor: pointer;
+  transition: color 0.2s;
+}
+
+.detalhes-close:hover {
+  color: #ff9900;
+}
+
+/* Corpo do modal - Secções com fundo destacado */
+.detalhes-body {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.detalhes-section {
+  background-color: #1a1a1a; /* Fundo um pouco mais claro que o modal */
+  border-radius: 8px;
+  padding: 20px;
+  border: 1px solid #2a2a2a;
+}
+
+.detalhes-section h3 {
+  margin-top: 0;
+  margin-bottom: 10px;
+  font-size: 1.1rem;
+  color: #ffffff;
+}
+
+.descricao-texto {
+  color: #aaaaaa;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  margin: 0;
+}
+
+/* Grid de membros (Estilo pílula / badge) */
+.membros-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.membro-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background-color: #252525;
+  padding: 6px 14px;
+  border-radius: 20px; /* Formato arredondado */
+  border: 1px solid #333;
+}
+
+.membro-avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+/* Rodapé (Botões de Ação) */
+.detalhes-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 15px;
+  margin-top: 10px;
+  padding-top: 15px;
+  border-top: 1px solid #2a2a2a;
 }

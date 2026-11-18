@@ -11,40 +11,53 @@ export const COLUNAS = [
 const MAX_AVATARES = 3;
 
 // Quadro Kanban com arrastar e soltar.
-export default function KanbanBoard({ tarefas, onMover, onAbrir, idUsuario, ehLider }) {
+export default function KanbanBoard({
+  tarefas, onMover, onAbrir, idUsuario, ehLider, somenteLeitura = false,
+}) {
   const [sobre, setSobre] = useState(null); // coluna sob o card arrastado
 
   const ehResponsavel = (t) => (t.idsResponsaveis ?? []).map(Number).includes(idUsuario);
 
   // Espelha as regras do back-end
-  const podeMover = (t, destino) => {
-    if (t.status === destino || t.status === 'CONCLUIDO') return false;
-    if (t.status === 'EM_REVISAO') {
-      return ehLider && (destino === 'CONCLUIDO' || destino === 'EM_ANDAMENTO');
-    }
-    return ehResponsavel(t) && destino !== 'CONCLUIDO';
-  };
+ // Espelha as regras do back-end
+const podeMover = (t, destino) => {
+  if (somenteLeitura) return false;
+  if (t.status === destino || t.status === 'CONCLUIDO') return false;
+  if (t.status === 'EM_REVISAO') {
+    return ehLider && (destino === 'CONCLUIDO' || destino === 'EM_ANDAMENTO');
+  }
+  // PR com conflito não pode ir para revisão
+  if (destino === 'EM_REVISAO' && t.statusPr === 'BLOQUEADA_POR_CONFLITO') return false;
+  return ehResponsavel(t) && destino !== 'CONCLUIDO';
+};
 
-  const podeArrastar = (t) =>
-    t.status === 'EM_REVISAO' ? ehLider : t.status !== 'CONCLUIDO' && ehResponsavel(t);
+  const podeArrastar = (t) => {
+    if (somenteLeitura) return false;
+    return t.status === 'EM_REVISAO' ? ehLider : t.status !== 'CONCLUIDO' && ehResponsavel(t);
+  };
 
   const soltar = (e, status) => {
     e.preventDefault();
     setSobre(null);
+    if (somenteLeitura) return;
     const id = Number(e.dataTransfer.getData('text/plain'));
     const tarefa = tarefas.find((t) => t.id === id);
     if (tarefa && podeMover(tarefa, status)) onMover(id, status);
   };
 
   return (
-    <div className="kanban-board">
+    <div className={`kanban-board ${somenteLeitura ? 'kanban-readonly' : ''}`}>
       {COLUNAS.map((col) => {
         const cards = tarefas.filter((t) => t.status === col.chave);
         return (
           <section
             key={col.chave}
             className={`kanban-column ${sobre === col.chave ? 'drag-over' : ''}`}
-            onDragOver={(e) => { e.preventDefault(); setSobre(col.chave); }}
+            onDragOver={(e) => {
+              if (somenteLeitura) return;
+              e.preventDefault();
+              setSobre(col.chave);
+            }}
             onDragLeave={() => setSobre(null)}
             onDrop={(e) => soltar(e, col.chave)}
           >
@@ -70,22 +83,22 @@ export default function KanbanBoard({ tarefas, onMover, onAbrir, idUsuario, ehLi
                     {t.descricao && <p className="kanban-card-desc">{t.descricao}</p>}
 
                     <div className="kanban-card-tags">
-                      {t.status === 'EM_REVISAO' && ehLider && (
-                       <div className="task-revisao-acoes kanban-card-revisao">
-                         <button
-                           className="task-btn-aprovar"
-                           onClick={(e) => { e.stopPropagation(); onMover(t.id, 'CONCLUIDO'); }}
-                         >
-                           Aceitar
-                         </button>
-                         <button
-                           className="task-btn-devolver"
-                           onClick={(e) => { e.stopPropagation(); onMover(t.id, 'EM_ANDAMENTO'); }}
-                         >
-                           Rejeitar
-                         </button>
-                       </div>
-                     )}
+                      {t.status === 'EM_REVISAO' && ehLider && !somenteLeitura && (
+                        <div className="task-revisao-acoes kanban-card-revisao">
+                          <button
+                            className="task-btn-aprovar"
+                            onClick={(e) => { e.stopPropagation(); onMover(t.id, 'CONCLUIDO'); }}
+                          >
+                            Aceitar
+                          </button>
+                          <button
+                            className="task-btn-devolver"
+                            onClick={(e) => { e.stopPropagation(); onMover(t.id, 'EM_ANDAMENTO'); }}
+                          >
+                            Rejeitar
+                          </button>
+                        </div>
+                      )}
                       {t.urlPullRequest && <span className="kanban-tag kanban-tag-pr">PR</span>}
                       {t.statusPr === 'BLOQUEADA_POR_CONFLITO' && (
                         <span className="kanban-tag kanban-tag-conflito">Conflito</span>
