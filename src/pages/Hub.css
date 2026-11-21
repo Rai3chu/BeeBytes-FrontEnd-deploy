@@ -640,3 +640,101 @@ body {
 }
 .btn-apply-secondary:hover:not(:disabled) { background: rgba(245, 158, 11, 0.12); }
 .btn-apply-secondary:disabled { opacity: 0.55; cursor: not-allowed; }
+
+
+/* ESTILIZAÇÃO DOS SCROLLBARS
+/* Para navegadores Firefox */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-primary) transparent;
+}
+
+/* Para Chrome, Edge, Safari e Opera */
+::-webkit-scrollbar {
+  width: 8px; 
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent; 
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: rgba(255, 183, 0, 0.5); /* Cor primária (amarelo) com transparência */
+  border-radius: 10px;
+  border: 2px solid transparent; /* Cria um pequeno espaçamento/padding virtual */
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--color-primary); /* Fica mais aceso ao passar o mouse */
+}
+
+/* Deixa a barra das listas de checkboxes (ENUMs) um pouco mais fina */
+.checkbox-grid::-webkit-scrollbar {
+  width: 6px;
+}
+
+.checkbox-grid::-webkit-scrollbar-thumb {
+  border: 1px solid transparent; 
+}
+
+/* ===========================
+   SCROLLBAR
+   =========================== */
+html {
+  color-scheme: dark;
+  scrollbar-gutter: stable; /* evita "pulo" de layout quando abre modal */
+}
+
+:root {
+  --scroll-track: rgba(255, 255, 255, 0.03);
+  --scroll-thumb: rgba(255, 183, 0, 0.35);
+  --scroll-thumb-hover: rgba(255, 183, 0, 0.75);
+}
+
+/* Chrome, Edge, Safari, Opera */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--scroll-track);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--scroll-thumb);
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background-clip: padding-box;
+  transition: background-color 0.2s;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--scroll-thumb-hover);
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-thumb:active {
+  background: var(--color-primary);
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* Firefox (e qualquer navegador sem ::-webkit-scrollbar) */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scroll-thumb-hover) transparent;
+  }
+}
+
+/* Listas internas (checkboxes dos ENUMs) mais finas */
+.checkbox-grid::-webkit-scrollbar {
+  width: 6px;
+}

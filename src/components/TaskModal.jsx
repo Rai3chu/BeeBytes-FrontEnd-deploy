@@ -4,7 +4,7 @@ import { COLUNAS } from './KanbanBoard';
 import Avatar from './Avatar';
 import './TaskModal.css';
 
-const REGEX_PR = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+\/?$/;
+const REGEX_PR = /^https:\/\/github\.com\/[A-Za-z0-9-]+\/(?!\.{1,2}\/)[\w.-]+\/pull\/[1-9]\d{0,8}(?:[/?#].*)?$/;
 
 // Aceita "exemplo.com/pagina" e transforma em https://exemplo.com/pagina; só http(s)
 const normalizarUrl = (texto) => {
@@ -21,7 +21,7 @@ const normalizarUrl = (texto) => {
 
 export default function TaskModal({
   tarefa, onFechar, onSalvarPr, onVerificar, onAdicionarLink,
-  onMover, ehLider, ehResponsavel,
+  onMover, ehLider, ehResponsavel, somenteLeitura = false,
 }) {
   const [url, setUrl] = useState(tarefa.urlPullRequest || '');
   const [novoLink, setNovoLink] = useState('');
@@ -52,6 +52,8 @@ export default function TaskModal({
   const responsaveis = tarefa.responsaveis?.length ? tarefa.responsaveis : (tarefa.idsResponsaveis ?? []);
   const links = tarefa.links ?? [];
   const instrucoes = tarefa.instrucoesResolucao ?? [];
+  const podeAgirNoPr = ehResponsavel && !somenteLeitura;                    
+  const podeReverificarPr = (ehResponsavel || ehLider) && !somenteLeitura;  
 
   const executar = async (acao, mensagemErro, definirErro = setErro) => {
     setOcupado(true);
@@ -70,6 +72,7 @@ export default function TaskModal({
 
   const salvarPr = (e) => {
     e.preventDefault();
+    if (somenteLeitura) return;
     const limpa = url.trim();
     if (!REGEX_PR.test(limpa)) {
       setErro('URL inválida. Use o formato https://github.com/usuario/repositorio/pull/123');
@@ -80,6 +83,7 @@ export default function TaskModal({
 
   const adicionarLink = async (e) => {
     e.preventDefault();
+    if (somenteLeitura) return;
     setErroLink('');
 
     const link = normalizarUrl(novoLink);
@@ -139,41 +143,86 @@ export default function TaskModal({
                 <p className="task-text-muted" style={{ marginBottom: '15px' }}>Sem anexos</p>
               )}
 
-              {/* FORMULÁRIO DE NOVO ANEXO */}
-              <form className="task-anexo-form" onSubmit={adicionarLink} noValidate>
-                <input
-                  type="text"
-                  inputMode="url"
-                  placeholder="https://exemplo.com"
-                  value={novoLink}
-                  onChange={(e) => { setNovoLink(e.target.value); setErroLink(''); }}
-                />
-                <button type="submit" disabled={adicionando || !novoLink.trim()}>
-                  {adicionando ? '...' : 'Adicionar'}
-                </button>
-              </form>
-              {erroLink && <p className="task-erro-dark">{erroLink}</p>}
+              {/* FORMULÁRIO DE NOVO ANEXO (oculto em projeto encerrado) */}
+              {podeAgirNoPr && (
+                <>
+                  <form className="task-anexo-form" onSubmit={adicionarLink} noValidate>
+                    <input
+                      type="text"
+                      inputMode="url"
+                      placeholder="https://exemplo.com"
+                      value={novoLink}
+                      onChange={(e) => { setNovoLink(e.target.value); setErroLink(''); }}
+                    />
+                    <button type="submit" disabled={adicionando || !novoLink.trim()}>
+                      {adicionando ? '...' : 'Adicionar'}
+                    </button>
+                  </form>
+                  {erroLink && <p className="task-erro-dark">{erroLink}</p>}
+                </>
+              )}
             </section>
 
-            <section className="task-section-dark">
-              <h3>Desenvolvedores</h3>
-              <div className="task-devs-list">
-                {responsaveis.length > 0 ? (
-                  responsaveis.map((r, index) => {
-                    const obj = typeof r === 'object' && r !== null;
-                    const nome = (obj ? r.nome : '') || `Dev #${obj ? r.id : r}`;
-                    return (
-                      <div key={obj ? r.id : `${r}-${index}`} className="dev-avatar-wrapper">
-                        <Avatar src={obj ? r.foto : null} nome={nome} className="dev-avatar" />
-                        <span>{nome.split(' ')[0]}</span>
-                      </div>
-                    );
-                  })
+            <section className="task-section-dark" style={{ marginTop: '20px' }}>
+            <h3>Pull Request / Integração:</h3>
+          
+            {/* RF16: alerta vermelho com instruções de Git */}
+            {conflito && (
+              <div className="task-alert-dark">
+                <strong>⚠️ Conflito detetado.</strong>
+                {instrucoes.length > 0 ? (
+                  <ul style={{ listStyle: 'none', paddingLeft: 0 }}>
+                    {instrucoes.map((passo, i) => <li key={i}>{passo}</li>)}
+                  </ul>
                 ) : (
-                  <p className="task-text-muted">Sem responsáveis</p>
+                  <p>Resolva os conflitos localmente e faça push.</p>
                 )}
               </div>
-            </section>
+            )}
+          
+            {emAndamento && podeAgirNoPr ? (
+              <form className="task-pr-form-dark" onSubmit={salvarPr}>
+                <input
+                  value={url}
+                  onChange={(e) => setUrl(e.target.value)}
+                  placeholder="https://github.com/usuario/repo/pull/123"
+                />
+                <button type="submit" disabled={ocupado || !url.trim()}>
+                  {ocupado ? '...' : 'Salvar PR'}
+                </button>
+              </form>
+            ) : tarefa.urlPullRequest ? (
+              <div className="repo-link-dark pr-check-container">
+                <a href={tarefa.urlPullRequest} target="_blank" rel="noopener noreferrer">Ver Pull Request Aberto</a>
+              </div>
+            ) : !ehResponsavel || somenteLeitura ? (
+              <p className="task-text-muted">Nenhum Pull Request vinculado.</p>
+            ) : (
+              <p className="task-text-muted">Mova a tarefa para "Em Andamento" para enviar um PR.</p>
+            )}
+          
+            {/* Estado do PR visível para todos os que veem a tarefa */}
+            {tarefa.urlPullRequest && podeVerificar && tarefa.statusPr === 'LIMPO' && (
+              <p className="task-text-muted">✅ Sem conflitos com a branch de destino.</p>
+            )}
+            {tarefa.urlPullRequest && podeVerificar && tarefa.statusPr === 'PENDENTE_VERIFICACAO' && (
+              <p className="task-text-muted">
+                O GitHub ainda está calculando. Aguarde alguns segundos e clique em "Verificar Novamente".
+              </p>
+            )}
+          
+            {/* RF17: responsável ou líder */}
+            {tarefa.urlPullRequest && podeVerificar && podeReverificarPr && (
+              <button
+                className="task-btn-verificar"
+                disabled={ocupado}
+                onClick={() => executar(() => onVerificar(tarefa.id), 'Falha ao verificar PR.')}
+              >
+                {ocupado ? 'Verificando...' : 'Verificar Novamente'}
+              </button>
+            )}
+            {erro && <p className="task-erro-dark">{erro}</p>}
+          </section>
           </div>
 
           {/* COLUNA DIREITA */}
@@ -207,7 +256,7 @@ export default function TaskModal({
                 </div>
               )}
 
-              {emAndamento ? (
+              {emAndamento && !somenteLeitura ? (
                 <form className="task-pr-form-dark" onSubmit={salvarPr}>
                   <input
                     value={url}
@@ -222,12 +271,14 @@ export default function TaskModal({
                 <div className="repo-link-dark pr-check-container">
                   <a href={tarefa.urlPullRequest} target="_blank" rel="noopener noreferrer">Ver Pull Request Aberto</a>
                 </div>
+              ) : somenteLeitura ? (
+                <p className="task-text-muted">Nenhum Pull Request vinculado.</p>
               ) : (
                 <p className="task-text-muted">Mova a tarefa para "Em Andamento" para enviar um PR.</p>
               )}
 
-              {/* RF17: Verificar Novamente */}
-              {tarefa.urlPullRequest && podeVerificar && (
+              {/* RF17: Verificar Novamente (oculto em projeto encerrado) */}
+              {tarefa.urlPullRequest && podeVerificar && !somenteLeitura && (
                 <>
                   {tarefa.statusPr === 'LIMPO' && (
                     <p className="task-text-muted">✅ Sem conflitos com a branch de destino.</p>
@@ -252,54 +303,62 @@ export default function TaskModal({
             <section className="task-section-dark" style={{ marginTop: '20px' }}>
               <h3>Revisão:</h3>
 
-              {statusAtual === 'A_FAZER' && (
-                <p className="task-text-muted">Mova a tarefa para "Em Andamento" para começar.</p>
-              )}
+              {somenteLeitura ? (
+                <p className="task-text-muted">
+                  Projeto encerrado: o quadro está somente para leitura.
+                </p>
+              ) : (
+                <>
+                  {statusAtual === 'A_FAZER' && (
+                    <p className="task-text-muted">Mova a tarefa para "Em Andamento" para começar.</p>
+                  )}
 
-              {statusAtual === 'EM_ANDAMENTO' && (
-                ehResponsavel ? (
-                  <>
-                    <button
-                      className="task-btn-verificar"
-                      disabled={ocupado || conflito}
-                      onClick={() => mudarStatus('EM_REVISAO', 'Não foi possível enviar para revisão.')}
-                    >
-                      Enviar para revisão
-                    </button>
-                    {conflito && (
-                      <p className="task-text-muted">Resolva o conflito do PR antes de enviar.</p>
-                    )}
-                  </>
-                ) : (
-                  <p className="task-text-muted">Apenas os responsáveis podem enviar para revisão.</p>
-                )
-              )}
+                  {statusAtual === 'EM_ANDAMENTO' && (
+                    ehResponsavel ? (
+                      <>
+                        <button
+                          className="task-btn-verificar"
+                          disabled={ocupado || conflito}
+                          onClick={() => mudarStatus('EM_REVISAO', 'Não foi possível enviar para revisão.')}
+                        >
+                          Enviar para revisão
+                        </button>
+                        {conflito && (
+                          <p className="task-text-muted">Resolva o conflito do PR antes de enviar.</p>
+                        )}
+                      </>
+                    ) : (
+                      <p className="task-text-muted">Apenas os responsáveis podem enviar para revisão.</p>
+                    )
+                  )}
 
-              {statusAtual === 'EM_REVISAO' && (
-                ehLider ? (
-                  <div className="task-revisao-acoes">
-                    <button
-                      className="task-btn-aprovar"
-                      disabled={ocupado}
-                      onClick={() => mudarStatus('CONCLUIDO', 'Não foi possível aceitar a revisão.')}
-                    >
-                      Aceitar revisão
-                    </button>
-                    <button
-                      className="task-btn-devolver"
-                      disabled={ocupado}
-                      onClick={() => mudarStatus('EM_ANDAMENTO', 'Não foi possível rejeitar a revisão.')}
-                    >
-                      Rejeitar revisão
-                    </button>
-                  </div>
-                ) : (
-                  <p className="task-text-muted">Aguardando validação do líder do projeto.</p>
-                )
-              )}
+                  {statusAtual === 'EM_REVISAO' && (
+                    ehLider ? (
+                      <div className="task-revisao-acoes">
+                        <button
+                          className="task-btn-aprovar"
+                          disabled={ocupado}
+                          onClick={() => mudarStatus('CONCLUIDO', 'Não foi possível aceitar a revisão.')}
+                        >
+                          Aceitar revisão
+                        </button>
+                        <button
+                          className="task-btn-devolver"
+                          disabled={ocupado}
+                          onClick={() => mudarStatus('EM_ANDAMENTO', 'Não foi possível rejeitar a revisão.')}
+                        >
+                          Rejeitar revisão
+                        </button>
+                      </div>
+                    ) : (
+                      <p className="task-text-muted">Aguardando validação do líder do projeto.</p>
+                    )
+                  )}
 
-              {statusAtual === 'CONCLUIDO' && (
-                <p className="task-text-muted">Tarefa concluída e validada pelo líder.</p>
+                  {statusAtual === 'CONCLUIDO' && (
+                    <p className="task-text-muted">Tarefa concluída e validada pelo líder.</p>
+                  )}
+                </>
               )}
 
               {erroRevisao && <p className="task-erro-dark">{erroRevisao}</p>}

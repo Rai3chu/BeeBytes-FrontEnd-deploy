@@ -147,14 +147,18 @@ export default function MeusProjetos() {
 
       <div className="my-projects-grid">
         {itens.map((p) => (
-          <article key={p.id} className="my-project-card">
+          <article key={p.id}  className={`my-project-card ${p.status && p.status !== 'EM_ANDAMENTO' ? 'my-project-card-encerrado' : ''}`}>
             <div className="my-project-top">
               <h3>{p.titulo}</h3>
               <span className="my-project-role">{p.papel}</span>
             </div>
 
             {p.descricao && <p className="my-project-desc">{p.descricao}</p>}
-            {p.status && <span className="my-project-status">Status: {rotulo(p.status)}</span>}
+            {p.status && (
+               <span className={`my-project-status my-project-status-${String(p.status).toLowerCase()}`}>
+                 {p.status === 'EM_ANDAMENTO' ? 'Em andamento' : rotulo(p.status)}
+               </span>
+             )}
 
             {confirmando === p.id ? (
               <div className="my-project-confirm">

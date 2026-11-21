@@ -9,7 +9,7 @@ import NotificationBell from './NotificationBell';
 import Avatar from './Avatar';
 import { getUsuarioById, urlImagem } from '../services/api';
 import { NAV_ITEMS, ROUTES } from '../routes';
-
+import TutorialPage from '../pages/TutorialPage';
 
 const lerUsuario = () => {
   try {
@@ -36,18 +36,55 @@ export default function AppShell() {
   const location = useLocation();
   const [user, setUser] = useState(lerUsuario);
 
+  // atualiza quando o login/logout/perfil dispara 'auth:change'
   useEffect(() => {
     const handleAuthChange = () => setUser(lerUsuario());
     window.addEventListener('auth:change', handleAuthChange);
     return () => window.removeEventListener('auth:change', handleAuthChange);
   }, []);
 
+  // busca os dados atuais do usuário na API (mesma lógica da ProfilePage),
+  // para a foto aparecer no header sem precisar abrir o perfil antes
+  useEffect(() => {
+    if (user?.id == null) return;
+    let cancelado = false;
 
+    const sincronizar = async () => {
+      try {
+        const data = await getUsuarioById(user.id);
+        if (cancelado || !data) return;
+
+        const atual = lerUsuario();
+        const novo = {
+          ...atual,
+          id: data.id ?? atual.id,
+          nome: data.nome ?? atual.nome,
+          email: data.email ?? atual.email,
+          fotoPerfil: data.fotoPerfil ?? '',
+          cargo: data.tipoUsuario || atual.cargo,
+          tipoUsuario: data.tipoUsuario || atual.tipoUsuario,
+        };
+
+        // só atualiza se algo mudou (evita re-render desnecessário)
+        if (JSON.stringify(novo) !== JSON.stringify(atual)) {
+          localStorage.setItem('user', JSON.stringify(novo));
+          setUser(novo);
+        }
+      } catch {
+        // falha silenciosa: o header continua com o que está no localStorage
+      }
+    };
+
+    sincronizar();
+    return () => {
+      cancelado = true;
+    };
+  }, [user?.id]);
 
   // Sem foto cadastrada: null (o Avatar mostra a inicial do nome)
   const avatar = useMemo(
     () => (user?.fotoPerfil ? urlImagem(user.fotoPerfil) : null),
-    [user]
+    [user?.fotoPerfil]
   );
 
   const currentView = (() => {
@@ -117,8 +154,11 @@ export default function AppShell() {
           <Route path={`${ROUTES.projects}/:idProjeto`} element={<ProjectPage onAbrirPerfil={abrirPerfil} />} />
           <Route path={ROUTES.news} element={<NewsPage onAbrirPerfil={abrirPerfil} />} />
           <Route path={ROUTES.settings} element={<SettingsPage />} />
-          <Route path={`${ROUTES.profile}`} element={<ProfilePage onVoltar={() => navigate(ROUTES.hub)} />} />
+          <Route path={ROUTES.profile} element={<ProfilePage onVoltar={() => navigate(ROUTES.hub)} />} />
           <Route path={`${ROUTES.profile}/:userId`} element={<PerfilRouteWrapper />} />
+          <Route path={ROUTES.settings} element={<SettingsPage />} />
+          <Route path={ROUTES.tutorial} element={<TutorialPage />} />
+          <Route path={ROUTES.profile} element={<ProfilePage onVoltar={() => navigate(ROUTES.hub)} />} />
           <Route path="*" element={<Navigate to={ROUTES.hub} replace />} />
         </Routes>
       </main>

@@ -11,12 +11,20 @@ export const formatEnum = (text) => {
     .join(' ');
 };
 
-/**
- * Props:
- * - projeto: objeto do projeto
- * - somenteLeitura: quando true, esconde o botão "Ver de perto.." (usado no perfil)
- * - onVerDetalhes: função chamada ao clicar em "Ver de perto.." (abre candidatura etc.)
- */
+// Devolve a classe de cor conforme o status do projeto
+const classeStatus = (status = '') => {
+  const s = String(status)
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[\s_-]+/g, '');
+
+  if (s.includes('andamento')) return 'status-andamento';
+  if (s.includes('cancel')) return 'status-cancelado';
+  if (s.includes('conclu')) return 'status-concluido';
+  return '';
+};
+
 export default function ProjectCard({ projeto, somenteLeitura = false, onVerDetalhes }) {
   return (
     <div className="project-card">
@@ -42,7 +50,7 @@ export default function ProjectCard({ projeto, somenteLeitura = false, onVerDeta
       </div>
 
       <div className="project-card__footer">
-        <div className="project-card__status">
+        <div className={`project-card__status ${classeStatus(projeto.statusProjeto)}`}>
           Status: {formatEnum(projeto.statusProjeto)}
         </div>
 

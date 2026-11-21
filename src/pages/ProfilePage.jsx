@@ -306,7 +306,7 @@ export default function ProfilePage({ userId = null, onVoltar }) {
   const githubUrl = normalizarLink(perfil.linkGithub);
 
   return (
-    <div className="nav-panel">
+  <div className="nav-panel profile-page">
       {/* ===== Cabeçalho do perfil (igual para qualquer usuário) ===== */}
       <div className="profile-summary section-card">
         <div className="profile-avatar-container">
@@ -354,6 +354,8 @@ export default function ProfilePage({ userId = null, onVoltar }) {
                   : 'Este usuário ainda não escreveu uma descrição.')}
             </p>
           </div>
+
+          
 
           {/* ===== Projetos do usuário (somente leitura, sem candidatura) ===== */}
           <section className="profile-projects">

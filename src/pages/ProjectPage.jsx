@@ -292,19 +292,18 @@ export default function ProjectPage() {
       )}
 
       {tarefaAberta && (
-        <TaskModal
-          tarefa={tarefaAberta}
-          onFechar={() => setIdAberta(null)}
-          onSalvarPr={salvarPullRequest}
-          onVerificar={verificarPullRequest}
-          onAdicionarLink={adicionarLink}
-          onMover={moverTarefa}
-          ehLider={ehLider && !encerrado}
-          ehResponsavel={
-            !encerrado && (tarefaAberta.idsResponsaveis ?? []).map(Number).includes(idUsuario)
-          }
-        />
-      )}
+         <TaskModal
+           tarefa={tarefaAberta}
+           onFechar={() => setIdAberta(null)}
+           onSalvarPr={salvarPullRequest}
+           onVerificar={verificarPullRequest}
+           onAdicionarLink={adicionarLink}
+           onMover={moverTarefa}
+           ehLider={ehLider}
+           ehResponsavel={(tarefaAberta.idsResponsaveis ?? []).map(Number).includes(idUsuario)}
+           somenteLeitura={encerrado}
+         />
+       )}
 
       {/* =========================================
           MODAL DE CONFIRMAÇÃO (CONCLUIR/CANCELAR) 

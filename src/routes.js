@@ -4,8 +4,9 @@ export const ROUTES = {
   settings: "/configuracoes",
   profile: "/perfil",
   profileById: (userId) => (userId ? `/perfil/${userId}` : "/perfil"),
-  hub: '/hub',            
-  projects: '/projetos',  
+  hub: '/hub',
+  projects: '/projetos',
+  tutorial: '/tutorial',
 };
 
 export const NAV_ITEMS = [

@@ -1,0 +1,85 @@
+/* BeeAjuda.css — mascote flutuante do Hub (usa .task-btn do ProjectPage.css) */
+.bee-ajuda {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 900;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 14px;
+}
+
+.bee-ajuda-icone {
+  width: 68px;
+  height: 68px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  background: #1c1b16;
+  border: 3px solid #f59e0b;
+  border-radius: 50%;
+  cursor: pointer;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55);
+  transition: transform 0.15s, background 0.15s;
+}
+.bee-ajuda-icone img { width: 50px; height: auto; display: block; }
+.bee-ajuda-icone:hover,
+.bee-ajuda-icone.ativo { transform: scale(1.06); background: #24221a; }
+.bee-ajuda-icone:focus-visible { outline: 3px solid #fbbf24; outline-offset: 3px; }
+
+.bee-ajuda-balao {
+  position: relative;
+  width: 300px;
+  max-width: calc(100vw - 48px);
+  padding: 16px 18px 18px;
+  background: #1c1b16;
+  border: 2px solid #f59e0b;
+  border-radius: 16px;
+  color: #f5f5f4;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+  animation: bee-ajuda-entra 0.18s ease-out;
+}
+.bee-ajuda-balao::after { /* rabinho apontando para o ícone */
+  content: '';
+  position: absolute;
+  right: 26px;
+  bottom: -11px;
+  width: 18px;
+  height: 18px;
+  background: #1c1b16;
+  border-right: 2px solid #f59e0b;
+  border-bottom: 2px solid #f59e0b;
+  transform: rotate(45deg);
+}
+.bee-ajuda-balao p {
+  margin: 0 0 14px;
+  padding-right: 18px;
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+.bee-ajuda-balao .task-btn { width: 100%; }
+
+.bee-ajuda-fechar {
+  position: absolute;
+  top: 6px;
+  right: 10px;
+  background: none;
+  border: none;
+  color: #a8a29e;
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.bee-ajuda-fechar:hover { color: #f87171; }
+
+@keyframes bee-ajuda-entra {
+  from { opacity: 0; transform: translateY(8px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bee-ajuda-balao { animation: none; }
+  .bee-ajuda-icone { transition: none; }
+}
+@media (max-width: 600px) {
+  .bee-ajuda { right: 14px; bottom: 14px; }
+}

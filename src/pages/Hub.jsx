@@ -6,6 +6,7 @@ import { fetchProjetos } from '../services/api';
 import { situacao, souCriador } from '../services/candidaturaService';
 import { useCandidaturas } from '../hooks/useCandidaturas';
 import { ROUTES } from '../routes';
+import BeeAjuda from '../components/BeeAjuda';
 
 // Função para formatar os Enums vindos do Back-End
 export const formatEnum = (text) => {
@@ -155,6 +156,13 @@ export default function Hub() {
   };
 
   const estadoSelecionado = selectedProject ? estadoDe(selectedProject) : null;
+
+  // Participa de algum projeto se for criador ou tiver candidatura aprovada
+  const participaDeAlgum = projects.some((p) => {
+    const e = estadoDe(p);
+    return e === 'criador' || e === 'aprovada';
+  });
+  const semProjetos = !isLoading && !participaDeAlgum;
 
   return (
     <div className="hub-container">
@@ -347,7 +355,9 @@ export default function Hub() {
             </div>
           </div>
         </div>
-      )}
+            )}
+
+      <BeeAjuda semProjetos={semProjetos} />
     </div>
   );
 }
