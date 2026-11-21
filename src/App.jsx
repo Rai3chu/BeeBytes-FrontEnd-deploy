@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import Login from "./pages/Login";
+import OAuth2Redirect from "./pages/OAuth2Redirect";
 import AppShell from "./components/AppShell";
 import { useAuthSession } from "./hooks/useAuthSession";
 import { ROUTES } from "./routes";
@@ -25,11 +26,20 @@ function App() {
 
     return (
         <Routes>
+            <Route path="/oauth2/redirect" element={<OAuth2Redirect />} />
             <Route
                 path={ROUTES.login}
                 element={
                     <PublicRoute isAuthenticated={isAuthenticated}>
                         <Login />
+                    </PublicRoute>
+                }
+            />
+            <Route
+                path={ROUTES.cadastro}
+                element={
+                    <PublicRoute isAuthenticated={isAuthenticated}>
+                        <Login registering />
                     </PublicRoute>
                 }
             />

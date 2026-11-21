@@ -1,4 +1,9 @@
-const API_URL = `${import.meta.env.VITE_API_URL ?? 'http://localhost:8080'}/api`;
+const API_BASE_URL = (import.meta.env.VITE_API_URL ?? 'http://localhost:8080').replace(/\/+$/, "");
+const API_URL = `${API_BASE_URL}/api`;
+
+export function getOAuthAuthorizationUrl(provider) {
+    return `${API_BASE_URL}/oauth2/authorization/${encodeURIComponent(provider)}`;
+}
 
 
 // ==================== SESSÃO E AUTENTICAÇÃO ====================
@@ -32,7 +37,7 @@ async function handle(response) {
     }
 
     const contentType = response.headers.get("content-type") || "";
-    let data = null;
+    let data;
 
     if (contentType.includes("application/json")) {
         data = await response.json();
@@ -94,6 +99,8 @@ export function setAuthSession(data) {
     id: data?.id ?? previousUser?.id,
     nome: data?.nome ?? previousUser?.nome,
     email: data?.email ?? previousUser?.email,
+    fotoPerfil: data?.fotoPerfil ?? previousUser?.fotoPerfil,
+    linkGithub: data?.linkGithub ?? previousUser?.linkGithub,
     tipoUsuario: data && 'tipoUsuario' in data ? data.tipoUsuario : previousUser?.tipoUsuario,
 };
 
@@ -116,6 +123,13 @@ export async function login(email, senha) {
     return request("/auth/login", {
         method: "POST",
         body: { email, senha },
+    });
+}
+
+export async function loginComGoogle(idToken) {
+    return request("/auth/google", {
+        method: "POST",
+        body: { idToken },
     });
 }
 

@@ -4,7 +4,9 @@ import { setAuthSession } from "../services/api";
 function OAuth2Redirect() {
     useEffect(() => {
         const params = new URLSearchParams(window.location.search);
-        const token = params.get("token");
+        const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+        const get = (key) => params.get(key) || hash.get(key);
+        const token = get("token");
 
         if (!token) {
             window.location.replace("/login?error=oauth");
@@ -13,15 +15,15 @@ function OAuth2Redirect() {
 
         setAuthSession({
             token,
-            id: params.get("id"),
-            nome: params.get("nome"),
-            email: params.get("email"),
-            cargo: params.get("cargo"),
+            id: get("id"),
+            nome: get("nome"),
+            email: get("email"),
+            tipoUsuario: get("tipoUsuario") || get("cargo"),
+            fotoPerfil: get("fotoPerfil"),
+            linkGithub: get("linkGithub"),
         });
 
-        // Recarrega a aplicação já com o token salvo no localStorage,
-        // então o App.jsx monta o AppShell (Hub) em vez do Login.
-        window.location.replace("/");
+        window.location.replace("/hub");
     }, []);
 
     return (
