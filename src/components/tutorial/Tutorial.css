@@ -1,0 +1,79 @@
+/* Tutorial.css: complementa ProjectPage.css (os tutoriais usam os componentes reais do projeto) */
+.trn-page { padding-bottom: 320px; }
+.trn-sub { margin: 6px 0 0; color: #a8a29e; font-size: 0.9rem; }
+.trn-page .task-btn-sec { margin-top: 0; }
+.trn-page .kanban-column { min-height: 36vh; }
+.trn-page .project-chat { height: 300px; }
+
+/* Destaques: o BB aponta a parte da tela de que está falando */
+@keyframes trn-pulso { 50% { box-shadow: 0 0 0 6px rgba(245, 158, 11, 0.35); } }
+.trn-page[data-foco='colunas'] .kanban-column,
+.trn-page[data-foco='andamento'] .kanban-column:nth-child(2),
+.trn-page[data-foco='revisao'] .kanban-column:nth-child(3),
+.trn-page[data-foco='concluido'] .kanban-column:nth-child(4),
+.trn-page[data-foco='chat'] .project-chat,
+.trn-page[data-foco='nova'] .trn-btn-nova,
+.trn-page[data-foco='detalhes'] .trn-btn-detalhes,
+.trn-page[data-foco='topo'] .trn-btn-nova,
+.trn-page[data-foco='topo'] .trn-btn-detalhes {
+  border-color: #f59e0b;
+  animation: trn-pulso 1.4s ease-in-out infinite;
+}
+
+/* Dentro do balão */
+.trn-acoes { display: flex; flex-wrap: wrap; gap: 8px; margin: 2px 0 8px; }
+.trn-acoes .task-btn { margin: 0; }
+.trn-nota { margin: 0 0 8px; color: #fbbf24; font-size: 0.85rem; }
+.trn-bloco {
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  background: #0f0f0f;
+  border-radius: 8px;
+  color: #fde68a;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 0.78rem;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-x: auto;
+}
+.trn-bloco b { color: #fbbf24; }
+
+/* Escolha de stack e aviso do líder */
+.trn-centro { max-width: 760px; margin: 0 auto; }
+.trn-centro h2 { margin: 0 0 6px; color: #fbbf24; }
+.trn-centro > p { margin: 0 0 20px; color: #d6d3d1; line-height: 1.55; }
+.trn-stacks { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+.trn-stack {
+  display: flex; flex-direction: column; gap: 8px; padding: 18px; text-align: left;
+  font: inherit; color: #f5f5f4; background: #1c1b16;
+  border: 2px solid rgba(245, 158, 11, 0.3); border-radius: 14px; cursor: pointer;
+  transition: border-color 0.15s, transform 0.15s;
+}
+.trn-stack:hover { border-color: #f59e0b; transform: translateY(-2px); }
+.trn-stack:focus-visible { outline: 3px solid #fbbf24; outline-offset: 3px; }
+.trn-stack-icone { display: flex; color: #fbbf24; }
+.trn-stack-titulo { color: #fbbf24; font-weight: 700; font-size: 1.05rem; }
+.trn-stack-desc { color: #d6d3d1; font-size: 0.88rem; line-height: 1.45; }
+.trn-stack-tarefa { color: #a8a29e; font-size: 0.78rem; }
+
+.trn-aviso {
+  padding: 20px; background: #1c1b16; border: 1px solid rgba(245, 158, 11, 0.45); border-radius: 16px;
+}
+.trn-aviso strong { color: #fbbf24; }
+.trn-aviso p { margin: 0 0 16px; color: #e7e5e4; line-height: 1.55; }
+.trn-aviso .trn-acoes { margin: 0; }
+
+/* Oferta do outro tutorial, ao concluir */
+.trn-oferta {
+  max-width: 680px; margin: 16px auto 0; padding: 16px 20px; text-align: center;
+  background: #1c1b16; border: 1px solid rgba(245, 158, 11, 0.3); border-radius: 16px; color: #e7e5e4;
+}
+.trn-oferta p { margin: 0 0 12px; }
+.trn-oferta .trn-acoes { justify-content: center; margin: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .trn-page[data-foco] .kanban-column, .trn-page[data-foco] .project-chat,
+  .trn-page[data-foco] .trn-btn-nova, .trn-page[data-foco] .trn-btn-detalhes { animation: none; }
+  .trn-stack { transition: none; }
+  .trn-stack:hover { transform: none; }
+}

@@ -1,0 +1,13 @@
+/* Selo.css — hexágono no tema BeeBytes */
+.selo { display: block; flex: none; }
+.selo-fundo { fill: #1c1b16; stroke: #f59e0b; stroke-width: 2.5; stroke-linejoin: round; }
+.selo-icone { stroke: #fbbf24; }
+
+.selo-lider .selo-fundo { fill: #2a2310; stroke: #fbbf24; stroke-width: 3; }
+.selo-medalha { fill: #fbbf24; stroke: #1c1b16; stroke-width: 2; }
+.selo-estrela { fill: #1a1304; }
+
+.selo-bloqueado .selo-fundo { fill: #1c1b16; stroke: #44403c; stroke-dasharray: 4 4; }
+.selo-bloqueado .selo-icone { stroke: #57534e; }
+.selo-bloqueado .selo-medalha { fill: #44403c; }
+.selo-bloqueado .selo-estrela { fill: #1c1b16; }

@@ -1,0 +1,16 @@
+.hubt-grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; margin-top: 8px; }
+.hubt-card {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 24px; text-align: left;
+  font: inherit; color: #f5f5f4; background: #1c1b16;
+  border: 2px solid rgba(245, 158, 11, 0.3); border-radius: 16px; cursor: pointer;
+  transition: border-color 0.15s, transform 0.15s;
+}
+.hubt-card:hover { border-color: #f59e0b; transform: translateY(-2px); }
+.hubt-card:focus-visible { outline: 3px solid #fbbf24; outline-offset: 3px; }
+.hubt-card.feito { border-color: rgba(52, 211, 153, 0.5); }
+.hubt-titulo { color: #fbbf24; font-size: 1.25rem; font-weight: 700; }
+.hubt-desc { color: #d6d3d1; font-size: 0.92rem; line-height: 1.55; flex: 1; }
+.hubt-rodape { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: #a8a29e; font-size: 0.8rem; }
+.hubt-aviso { padding: 2px 10px; color: #fbbf24; background: rgba(245, 158, 11, 0.15); border-radius: 999px; font-weight: 700; }
+.hubt-ok { padding: 2px 10px; color: #34d399; background: rgba(16, 185, 129, 0.15); border-radius: 999px; font-weight: 700; }
+@media (prefers-reduced-motion: reduce) { .hubt-card { transition: none; } .hubt-card:hover { transform: none; } }

@@ -1,5 +1,5 @@
-import { getApps, initializeApp } from "@firebase/app";
-import { getAuth, GoogleAuthProvider, signInWithPopup } from "@firebase/auth";
+import { getApps, initializeApp } from "firebase/app";
+import { getAuth, GoogleAuthProvider, signInWithPopup } from "firebase/auth";
 
 function getFirebaseAuth() {
     const config = {

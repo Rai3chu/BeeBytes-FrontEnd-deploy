@@ -9,7 +9,8 @@ import NotificationBell from './NotificationBell';
 import Avatar from './Avatar';
 import { getUsuarioById, urlImagem } from '../services/api';
 import { NAV_ITEMS, ROUTES } from '../routes';
-import TutorialPage from '../pages/TutorialPage';
+import TutorialHubPage from '../pages/TutorialHubPage';
+import TutorialPage from '../pages/TutorialPage'; 
 
 const lerUsuario = () => {
   try {
@@ -157,7 +158,9 @@ export default function AppShell() {
           <Route path={ROUTES.profile} element={<ProfilePage onVoltar={() => navigate(ROUTES.hub)} />} />
           <Route path={`${ROUTES.profile}/:userId`} element={<PerfilRouteWrapper />} />
           <Route path={ROUTES.settings} element={<SettingsPage />} />
-          <Route path={ROUTES.tutorial} element={<TutorialPage />} />
+          <Route path={ROUTES.tutorial} element={<TutorialHubPage />} />
+          <Route path={ROUTES.tutorial} element={<TutorialHubPage />} />
+          <Route path={`${ROUTES.tutorial}/:trilhaId`} element={<TutorialPage />} />
           <Route path={ROUTES.profile} element={<ProfilePage onVoltar={() => navigate(ROUTES.hub)} />} />
           <Route path="*" element={<Navigate to={ROUTES.hub} replace />} />
         </Routes>

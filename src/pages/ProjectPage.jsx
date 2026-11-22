@@ -6,6 +6,7 @@ import TaskModal from '../components/TaskModal';
 import CriarTarefaModal from '../components/CriarTarefaModal';
 import ProjectChat from '../components/ProjectChat';
 import MeusProjetos from '../components/MeusProjetos';
+import FeedbackPanel from '../components/FeedbackPanel';
 import { urlImagem } from '../services/api';
 import './ProjectPage.css';
 
@@ -42,7 +43,7 @@ export default function ProjectPage() {
   const [criando, setCriando] = useState(false);
   const [membrosApi, setMembrosApi] = useState([]);
 
-  // Novo estado para o Modal de Detalhes (ao clicar nos 3 pontinhos)
+  // Modal de Detalhes (ao clicar nos 3 pontinhos)
   const [detalhesAberto, setDetalhesAberto] = useState(false);
   const [detalhesProjeto, setDetalhesProjeto] = useState({ titulo: 'Carregando...', descricao: '' });
 
@@ -90,20 +91,19 @@ export default function ProjectPage() {
     if (!idProjeto) return undefined;
     let ativo = true;
     const token = localStorage.getItem('token');
-    
+
     fetch(`${API_BASE}/api/projetos/${idProjeto}`, {
       headers: { ...(token && { Authorization: `Bearer ${token}` }) },
     })
       .then((res) => {
-        if (!res.ok) throw new Error("Erro ao buscar detalhes");
+        if (!res.ok) throw new Error('Erro ao buscar detalhes');
         return res.json();
       })
       .then((d) => {
         if (ativo && d) {
-          console.log("Dados do projeto recebidos:", d); // Para debug no F12
-          setDetalhesProjeto({ 
-            titulo: d.nomeProjeto || d.titulo || d.nome || `Projeto #${idProjeto}`, 
-            descricao: d.descricao || '' 
+          setDetalhesProjeto({
+            titulo: d.nomeProjeto || d.titulo || d.nome || `Projeto #${idProjeto}`,
+            descricao: d.descricao || '',
           });
         }
       })
@@ -111,15 +111,26 @@ export default function ProjectPage() {
         console.error(err);
         if (ativo) {
           // Fallback caso a API falhe, para não ficar travado no "Carregando..."
-          setDetalhesProjeto({ 
-            titulo: `Projeto #${idProjeto}`, 
-            descricao: 'Não foi possível carregar os detalhes do projeto.' 
+          setDetalhesProjeto({
+            titulo: `Projeto #${idProjeto}`,
+            descricao: 'Não foi possível carregar os detalhes do projeto.',
           });
         }
       });
-      
+
     return () => { ativo = false; };
   }, [idProjeto]);
+
+  // Vindo do sino (#avaliacao): rola até o painel de avaliação
+  useEffect(() => {
+    if (statusProjeto?.status === 'CONCLUIDO' && window.location.hash === '#avaliacao') {
+      const t = setTimeout(() => {
+        document.getElementById('avaliacao')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 300);
+      return () => clearTimeout(t);
+    }
+    return undefined;
+  }, [statusProjeto, membrosApi]);
 
   const membros = useMemo(
     () =>
@@ -130,6 +141,9 @@ export default function ProjectPage() {
       })),
     [membrosApi, idUsuario]
   );
+
+  // O feedback só é exibido para o líder ou para quem participa do projeto
+  const souMembro = membros.some((m) => Number(m.id) === idUsuario);
 
   // Preenche os responsáveis de cada tarefa a partir dos IDs que vêm do back-end
   const tarefasComResp = useMemo(
@@ -153,7 +167,7 @@ export default function ProjectPage() {
 
   const criar = async (dados) => {
     if (encerrado) return;
-    await criarTarefa(dados);   // se falhar, o modal mostra o erro e continua aberto
+    await criarTarefa(dados); // se falhar, o modal mostra o erro e continua aberto
     setCriando(false);
   };
 
@@ -188,7 +202,7 @@ export default function ProjectPage() {
       setStatusProjeto(await res.json());
       setConfirmando(null);
       setMotivo('');
-      setDetalhesAberto(false); // Fecha o modal de detalhes caso esteja aberto
+      setDetalhesAberto(false);
     } catch (e) {
       setErroEncerrar(e.message);
     } finally {
@@ -221,6 +235,12 @@ export default function ProjectPage() {
         </div>
       )}
 
+      {/* Avaliação: visível só para o líder e para membros do projeto.
+          Dentro do painel, o dev vê apenas o próprio feedback. */}
+      {statusProjeto?.status === 'CONCLUIDO' && (ehLider || souMembro) && (
+        <FeedbackPanel idProjeto={idProjeto} ehLider={ehLider} />
+      )}
+
       <div className="project-layout">
         <div className="project-board-area">
           {carregando && <p className="project-msg">A carregar tarefas...</p>}
@@ -241,12 +261,12 @@ export default function ProjectPage() {
       </div>
 
       {/* =========================================
-          MODAL DE DETALHES DO PROJETO 
+          MODAL DE DETALHES DO PROJETO
           ========================================= */}
       {detalhesAberto && (
         <div className="modal-overlay modal-blur" onClick={() => setDetalhesAberto(false)}>
           <div className="modal-detalhes-container" onClick={(e) => e.stopPropagation()}>
-            
+
             <header className="detalhes-header">
               <h2>{detalhesProjeto.titulo}</h2>
               <button className="detalhes-close" onClick={() => setDetalhesAberto(false)}>&times;</button>
@@ -292,21 +312,21 @@ export default function ProjectPage() {
       )}
 
       {tarefaAberta && (
-         <TaskModal
-           tarefa={tarefaAberta}
-           onFechar={() => setIdAberta(null)}
-           onSalvarPr={salvarPullRequest}
-           onVerificar={verificarPullRequest}
-           onAdicionarLink={adicionarLink}
-           onMover={moverTarefa}
-           ehLider={ehLider}
-           ehResponsavel={(tarefaAberta.idsResponsaveis ?? []).map(Number).includes(idUsuario)}
-           somenteLeitura={encerrado}
-         />
-       )}
+        <TaskModal
+          tarefa={tarefaAberta}
+          onFechar={() => setIdAberta(null)}
+          onSalvarPr={salvarPullRequest}
+          onVerificar={verificarPullRequest}
+          onAdicionarLink={adicionarLink}
+          onMover={moverTarefa}
+          ehLider={ehLider}
+          ehResponsavel={(tarefaAberta.idsResponsaveis ?? []).map(Number).includes(idUsuario)}
+          somenteLeitura={encerrado}
+        />
+      )}
 
       {/* =========================================
-          MODAL DE CONFIRMAÇÃO (CONCLUIR/CANCELAR) 
+          MODAL DE CONFIRMAÇÃO (CONCLUIR/CANCELAR)
           ========================================= */}
       {confirmando && (
         <div className="modal-overlay modal-blur" onClick={fecharConfirmacao}>

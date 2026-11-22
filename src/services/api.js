@@ -140,6 +140,14 @@ export async function cadastrar(nome, email, senha) {
     });
 }
 
+export async function validarSenha(senha, nome, email, signal) {
+    return request("/auth/validar-senha", {
+        method: "POST",
+        body: { senha, nome, email },
+        signal,
+    });
+}
+
 // ==================== PROJETOS ====================
 
 export async function fetchProjetos(page = 0, size = 10) {
@@ -236,3 +244,101 @@ export async function aprovarCandidatura(id) {
 export async function rejeitarCandidatura(id) {
     return request(`/candidaturas/${id}/rejeitar`, { method: "PATCH" });
 }
+
+// ==================== FEEDBACKS ====================
+
+// dto = { idProjeto, idAvaliado, notaTecnica (1-5), comentario (máx. 2000) }
+// O líder vem do JWT no back, nunca do body.
+export async function criarFeedback(dto) {
+    return request("/feedbacks", {
+        method: "POST",
+        body: dto,
+    });
+}
+
+// Feedbacks que o líder logado escreveu neste projeto (só o líder acessa).
+export async function fetchFeedbacksEnviados(idProjeto) {
+    return request(`/feedbacks/projeto/${idProjeto}/enviados`);
+}
+
+// Feedbacks que o usuário logado recebeu (mais recentes primeiro).
+export async function fetchFeedbacksRecebidos() {
+    return request("/feedbacks/recebidos");
+}
+
+// Equipe do projeto com a flag de quem já foi avaliado (só o líder acessa).
+export async function fetchEquipeAvaliacao(idProjeto) {
+    return request(`/feedbacks/projeto/${idProjeto}/equipe`);
+}
+
+
+// ==================== TUTORIAIS E SELOS ====================
+
+// MODO DE TESTE: com VITE_TUTORIAL_MOCK=true no .env os selos ficam só no localStorage, sem chamar o back.
+// Para desligar, apague a variável (ou ponha false) e reinicie o `npm run dev`.
+const TUTORIAL_MOCK = import.meta.env.VITE_TUTORIAL_MOCK === "true";
+const SELOS_MOCK_KEY = "bb:selos-mock";
+
+function lerSelosMock() {
+    try {
+        return JSON.parse(localStorage.getItem(SELOS_MOCK_KEY) || "[]");
+    } catch {
+        return [];
+    }
+}
+
+function gravarSelosMock(selos) {
+    localStorage.setItem(SELOS_MOCK_KEY, JSON.stringify(selos));
+}
+
+const esperarMs = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// tipo: "desenvolvedor" | "lider"; stack: "front" | "back" | "mobile" | "gamedev" | "ia"
+// Idempotente: se o usuário já tem o selo deste tipo, devolve o existente.
+// O primeiro selo conquistado já nasce fixado no perfil.
+export async function concluirTutorial(tipo, stack) {
+    if (TUTORIAL_MOCK) {
+        await esperarMs(500);
+        const selos = lerSelosMock();
+        let selo = selos.find((s) => s.tipo === tipo);
+        if (!selo) {
+            selo = {
+                tipo,
+                stack,
+                dataConquista: new Date().toISOString(),
+                fixado: !selos.some((s) => s.fixado),
+            };
+            gravarSelosMock([...selos, selo]);
+        }
+        return selo;
+    }
+
+    return request(`/tutoriais/${encodeURIComponent(tipo)}/concluir`, {
+        method: "POST",
+        body: { stack },
+    });
+}
+
+export async function listarMeusSelos() {
+    if (TUTORIAL_MOCK) return lerSelosMock();
+    return request("/selos/meus");
+}
+
+export async function listarSelosDoUsuario(idUsuario) {
+    if (TUTORIAL_MOCK) return lerSelosMock(); // no teste, qualquer perfil mostra os mesmos selos
+    return request(`/selos/usuario/${idUsuario}`);
+}
+
+// Fixa no perfil o selo do tipo informado (só um fica fixado; o anterior é desafixado).
+export async function fixarSelo(tipo) {
+    if (TUTORIAL_MOCK) {
+        const selos = lerSelosMock().map((s) => ({ ...s, fixado: s.tipo === tipo }));
+        gravarSelosMock(selos);
+        return selos.find((s) => s.tipo === tipo);
+    }
+    return request(`/selos/${encodeURIComponent(tipo)}/fixar`, { method: "PATCH" });
+}
+
+
+
+

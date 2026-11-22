@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ROUTES } from "../routes";
 import { getOAuthAuthorizationUrl } from "../services/api";
+import PasswordStrength from "./PasswordStrength";
 
 export default function LoginForm({
     registering,
@@ -13,18 +14,20 @@ export default function LoginForm({
     onPasswordFocus,
     onEmailBlur,
     onPasswordBlur,
+    onPasswordValidityChange, 
 }) {
     const [email, setEmail] = useState("");
     const [senha, setSenha] = useState("");
     const [nome, setNome] = useState("");
+    const passwordFieldRef = useRef(null); 
 
     function submit(event) {
         event.preventDefault();
         onSubmit({ nome: nome.trim(), email: email.trim(), senha });
     }
 
-    return (
-        <div className="login-form-panel">
+        return (
+        <div className="login-form-panel" style={{ position: "relative" }}> {/* NOVO: position relative */}
             <div className="brand" aria-label="BeeBytes">
                 <svg className="brand-mark" viewBox="0 0 52 52" aria-hidden="true">
                     <path d="M26 2 47 14v24L26 50 5 38V14Z" fill="#ffd166" />
@@ -66,7 +69,7 @@ export default function LoginForm({
                     </div>
                 </div>
 
-                <div className="field">
+                <div className="field" ref={passwordFieldRef}> {/* NOVO: ref */}
                     <label htmlFor="password">Senha</label>
                     <div className="input-wrap">
                         <input
@@ -81,6 +84,7 @@ export default function LoginForm({
                         />
                         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
                     </div>
+                    {/* NOVO: o PasswordStrength saiu daqui */}
                 </div>
 
                 <button className="btn-login" type="submit" disabled={loading}>
@@ -115,6 +119,17 @@ export default function LoginForm({
                     Continuar com Google
                 </button>
             </form>
+
+            {/* NOVO: card de força da senha, fora do <form> */}
+            {registering && (
+                <PasswordStrength
+                    password={senha}
+                    nome={nome}
+                    email={email}
+                    anchorRef={passwordFieldRef}
+                    onValidityChange={onPasswordValidityChange}
+                />
+            )}
 
             <p className="footer-note">
                 {registering ? (

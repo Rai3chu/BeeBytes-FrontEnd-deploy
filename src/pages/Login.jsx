@@ -15,6 +15,7 @@ export default function Login({ registering = false }) {
     const [emailFocus, setEmailFocus] = useState(false);
     const [passwordFocus, setPasswordFocus] = useState(false);
     const [successPulse, setSuccessPulse] = useState(0);
+    const [passwordValid, setPasswordValid] = useState(false); // NOVO
 
     useEffect(() => {
         const params = new URLSearchParams(window.location.search);
@@ -51,6 +52,13 @@ export default function Login({ registering = false }) {
         if (registering && !nome) {
             setStatus("Informe seu nome.");
             document.getElementById("name")?.focus();
+            return;
+        }
+
+        // NOVO: bloqueia o cadastro se a senha não atender ao requisito obrigatório
+        if (registering && !passwordValid) {
+            setStatus("A senha precisa ter pelo menos 8 caracteres.");
+            document.getElementById("password")?.focus();
             return;
         }
 
@@ -103,6 +111,7 @@ export default function Login({ registering = false }) {
                     onEmailBlur={() => setEmailFocus(false)}
                     onPasswordFocus={() => setPasswordFocus(true)}
                     onPasswordBlur={() => setPasswordFocus(false)}
+                    onPasswordValidityChange={setPasswordValid} // NOVO
                 />
             </section>
             <BeeScene

@@ -201,6 +201,10 @@
     height: 20px;
 }
 
+.btn-github svg {
+    fill: #f1f3fa; 
+}
+
 .btn-google:disabled {
     cursor: not-allowed;
     opacity: .58;
