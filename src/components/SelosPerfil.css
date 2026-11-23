@@ -7,13 +7,26 @@
 .selos-item { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 140px; text-align: center; }
 .selos-nome { color: #f5f5f4; font-size: 0.85rem; font-weight: 600; line-height: 1.3; }
 .selos-data { color: #a8a29e; font-size: 0.75rem; }
-.selos-tag {
-  padding: 2px 10px; font-size: 0.7rem; font-weight: 700;
-  color: #1a1304; background: #fbbf24; border-radius: 999px;
+.selos-tag { padding: 2px 10px; font-size: 0.7rem; font-weight: 700; color: #1a1304; background: #fbbf24; border-radius: 999px; }
+
+/* Escolha do ícone ao lado do nome */
+.selos-escolha { margin-top: 22px; padding-top: 18px; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+.selos-escolha h4 { margin: 0 0 4px; color: #f5f5f4; font-size: 0.98rem; }
+.selos-escolha p { margin: 0 0 12px; color: #a8a29e; font-size: 0.85rem; }
+.selos-opcoes { display: flex; flex-wrap: wrap; gap: 12px; }
+.selos-opcao {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  min-width: 112px; padding: 12px; font: inherit; color: #f5f5f4; background: #1c1b16;
+  border: 2px solid rgba(245, 158, 11, 0.25); border-radius: 12px; cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
 }
-.selos-fixar {
-  padding: 5px 12px; font: inherit; font-size: 0.78rem; font-weight: 600;
-  color: #fbbf24; background: transparent; border: 1px solid #f59e0b; border-radius: 8px; cursor: pointer;
+.selos-opcao:hover:not(:disabled) { border-color: #f59e0b; }
+.selos-opcao:focus-visible { outline: 3px solid #fbbf24; outline-offset: 2px; }
+.selos-opcao.ativa { border-color: #fbbf24; background: rgba(245, 158, 11, 0.12); }
+.selos-opcao:disabled { opacity: 0.55; cursor: not-allowed; }
+.selos-opcao-vazio {
+  display: grid; place-items: center; width: 52px; height: 52px; font-size: 0.68rem; color: #78716c;
+  border: 2px dashed #44403c; border-radius: 50%;
 }
-.selos-fixar:hover:not(:disabled) { background: rgba(245, 158, 11, 0.12); }
-.selos-fixar:disabled { opacity: 0.5; cursor: not-allowed; }
+.selos-opcao-nome { font-size: 0.78rem; font-weight: 600; text-align: center; }
+@media (prefers-reduced-motion: reduce) { .selos-opcao { transition: none; } }

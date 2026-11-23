@@ -11,3 +11,6 @@
 .selo-bloqueado .selo-icone { stroke: #57534e; }
 .selo-bloqueado .selo-medalha { fill: #44403c; }
 .selo-bloqueado .selo-estrela { fill: #1c1b16; }
+
+/* Desenhos próprios (src/assets/selos) */
+.selo-bloqueado .selo-imagem { opacity: 0.4; filter: grayscale(1); }

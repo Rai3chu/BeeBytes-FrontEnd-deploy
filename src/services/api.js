@@ -61,7 +61,7 @@ async function handle(response) {
 
 async function request(
     endpoint,
-    { method = "GET", body, headers = {} } = {}
+    { method = "GET", body, headers = {}, signal } = {}
 ) {
     const config = {
         method,
@@ -69,6 +69,7 @@ async function request(
             ...authHeaders(),
             ...headers,
         },
+        signal,
     };
 
     if (body !== undefined && body !== null) {
@@ -95,14 +96,14 @@ export function setAuthSession(data) {
     const previousUser = getStoredUser();
 
     const user = {
-    ...previousUser,
-    id: data?.id ?? previousUser?.id,
-    nome: data?.nome ?? previousUser?.nome,
-    email: data?.email ?? previousUser?.email,
-    fotoPerfil: data?.fotoPerfil ?? previousUser?.fotoPerfil,
-    linkGithub: data?.linkGithub ?? previousUser?.linkGithub,
-    tipoUsuario: data && 'tipoUsuario' in data ? data.tipoUsuario : previousUser?.tipoUsuario,
-};
+        ...previousUser,
+        id: data?.id ?? previousUser?.id,
+        nome: data?.nome ?? previousUser?.nome,
+        email: data?.email ?? previousUser?.email,
+        fotoPerfil: data?.fotoPerfil ?? previousUser?.fotoPerfil,
+        linkGithub: data?.linkGithub ?? previousUser?.linkGithub,
+        tipoUsuario: data && 'tipoUsuario' in data ? data.tipoUsuario : previousUser?.tipoUsuario,
+    };
 
     if (user.id || user.nome || user.email) {
         localStorage.setItem("user", JSON.stringify(user));
@@ -274,45 +275,10 @@ export async function fetchEquipeAvaliacao(idProjeto) {
 
 // ==================== TUTORIAIS E SELOS ====================
 
-// MODO DE TESTE: com VITE_TUTORIAL_MOCK=true no .env os selos ficam só no localStorage, sem chamar o back.
-// Para desligar, apague a variável (ou ponha false) e reinicie o `npm run dev`.
-const TUTORIAL_MOCK = import.meta.env.VITE_TUTORIAL_MOCK === "true";
-const SELOS_MOCK_KEY = "bb:selos-mock";
-
-function lerSelosMock() {
-    try {
-        return JSON.parse(localStorage.getItem(SELOS_MOCK_KEY) || "[]");
-    } catch {
-        return [];
-    }
-}
-
-function gravarSelosMock(selos) {
-    localStorage.setItem(SELOS_MOCK_KEY, JSON.stringify(selos));
-}
-
-const esperarMs = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
 // tipo: "desenvolvedor" | "lider"; stack: "front" | "back" | "mobile" | "gamedev" | "ia"
 // Idempotente: se o usuário já tem o selo deste tipo, devolve o existente.
-// O primeiro selo conquistado já nasce fixado no perfil.
+// O primeiro selo conquistado já é equipado.
 export async function concluirTutorial(tipo, stack) {
-    if (TUTORIAL_MOCK) {
-        await esperarMs(500);
-        const selos = lerSelosMock();
-        let selo = selos.find((s) => s.tipo === tipo);
-        if (!selo) {
-            selo = {
-                tipo,
-                stack,
-                dataConquista: new Date().toISOString(),
-                fixado: !selos.some((s) => s.fixado),
-            };
-            gravarSelosMock([...selos, selo]);
-        }
-        return selo;
-    }
-
     return request(`/tutoriais/${encodeURIComponent(tipo)}/concluir`, {
         method: "POST",
         body: { stack },
@@ -320,25 +286,19 @@ export async function concluirTutorial(tipo, stack) {
 }
 
 export async function listarMeusSelos() {
-    if (TUTORIAL_MOCK) return lerSelosMock();
     return request("/selos/meus");
 }
 
 export async function listarSelosDoUsuario(idUsuario) {
-    if (TUTORIAL_MOCK) return lerSelosMock(); // no teste, qualquer perfil mostra os mesmos selos
     return request(`/selos/usuario/${idUsuario}`);
 }
 
-// Fixa no perfil o selo do tipo informado (só um fica fixado; o anterior é desafixado).
+// Escolhe o selo que aparece ao lado do nome (só um por vez; o anterior é desmarcado).
 export async function fixarSelo(tipo) {
-    if (TUTORIAL_MOCK) {
-        const selos = lerSelosMock().map((s) => ({ ...s, fixado: s.tipo === tipo }));
-        gravarSelosMock(selos);
-        return selos.find((s) => s.tipo === tipo);
-    }
     return request(`/selos/${encodeURIComponent(tipo)}/fixar`, { method: "PATCH" });
 }
 
-
-
-
+// Tira o ícone de ao lado do nome (nenhum selo fica escolhido).
+export async function desafixarSelo() {
+    return request("/selos/desafixar", { method: "PATCH" });
+}

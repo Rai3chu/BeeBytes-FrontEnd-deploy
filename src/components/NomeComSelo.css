@@ -1,0 +1,2 @@
+.nome-selo { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.nome-selo-texto { min-width: 0; overflow-wrap: anywhere; }

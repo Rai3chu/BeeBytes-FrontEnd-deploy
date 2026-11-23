@@ -7,8 +7,10 @@ import CriarTarefaModal from '../CriarTarefaModal';
 import Avatar from '../Avatar';
 import BeeDock from '../BeeDock';
 import ConclusaoTutorial from './ConclusaoTutorial';
+import Copiavel from './Copiavel';
+import FeedbackSimulado from './FeedbackSimulado';
 import {
-  VOCE, MARINA, CAIO, URL_PR_EXEMPLO, esperar, criarTarefaFicticia,
+  VOCE, MARINA, CAIO, REPO_EXEMPLO, URL_PR_EXEMPLO, esperar, criarTarefaFicticia,
 } from '../../tutorials/simulacao';
 import '../../pages/ProjectPage.css';
 import './Tutorial.css';
@@ -22,15 +24,20 @@ function montarPassos(stack) {
     { id: 'intro', fala: `Bzzz! Eu sou o BB. Neste tutorial você é o líder (criador) do projeto: vai criar uma tarefa, analisar o PR que chega para revisão e encerrar o projeto. As tarefas de exemplo são de ${stack.titulo}.` },
     { id: 'quadro', foco: 'topo', fala: 'Este é o quadro visto pelo líder. Repare nos botões do topo: + Nova tarefa e ••• (detalhes e encerramento). Só você os vê; os devs não.' },
     { id: 'nova', foco: 'nova', espera: 'abriu-criar', fala: 'Vamos criar a primeira tarefa. Clique em + Nova tarefa.' },
-    { id: 'criar', criar: true, espera: 'criada', exemplo: true, fala: 'Preencha o nome (obrigatório), a descrição e escolha os membros responsáveis. Repositório e links são opcionais. Para o treino, use o exemplo abaixo e clique em Criar tarefa.' },
+    { id: 'criar', criar: true, espera: 'criada', exemplo: true, fala: 'Preencha o nome (obrigatório), a descrição e escolha os membros responsáveis. O link do repositório e os anexos são opcionais, mas copie o repositório de exemplo também. Para o treino, copie os exemplos abaixo e clique em Criar tarefa.' },
     { id: 'tempo', espera: 'tempo', fala: 'Tarefa criada! Ela nasce em A Fazer. Vou avançar o tempo para o dev trabalhar: ele vai mover o card, abrir um PR e enviar para revisão.' },
     { id: 'revisao', foco: 'revisao', espera: 'abriu-revisao', fala: 'O card chegou em Em Revisão. Sempre que um dev envia uma tarefa, ela aparece aqui para você. Abra o card para analisar o PR.' },
     { id: 'analisar', modal: true, espera: 'limpo', fala: 'No card você vê o link do Pull Request aberto, que leva direto ao GitHub, e pode reconsultar o estado dele. Clique em Verificar Novamente para ver se há conflitos.' },
     { id: 'decidir', modal: true, espera: 'aceita', fala: 'Sem conflitos. Agora você decide: Aceitar revisão leva a tarefa para Concluído e Rejeitar devolve ao dev para ajustes. Clique em Aceitar revisão. Os botões também aparecem direto no card.' },
     { id: 'detalhes', foco: 'detalhes', espera: 'abriu-detalhes', fala: 'Tarefa concluída! Quando o trabalho termina, o líder encerra o projeto. Clique em ••• para abrir os detalhes.' },
-    { id: 'encerrar', detalhes: true, espera: 'confirmando', fala: 'Aqui estão a descrição e os membros. Só o líder vê Concluir projeto, para entregas finalizadas, e Cancelar projeto, que exige um motivo. Escolha Concluir projeto.' },
+    { id: 'encerrar', detalhes: true, espera: 'confirmando', fala: 'Aqui estão a descrição e os membros. Só o líder vê Concluir projeto, para entregas finalizadas, e Cancelar projeto, que exige um motivo. Escolha Concluir projeto para ver o que vem depois.' },
     { id: 'confirmar', confirmar: true, espera: 'encerrado', fala: 'O sistema pede confirmação porque a ação não pode ser desfeita. Clique em Confirmar.' },
-    { id: 'fim', fala: `Projeto encerrado! O quadro virou somente leitura para todos. Seu selo de Líder (${stack.titulo}) já está no seu perfil.` },
+    { id: 'feedback', foco: 'feedback', espera: 'abriu-avaliacao', fala: 'Projeto concluído! Agora aparece o painel de Avaliação da equipe, e só o líder avalia. Cada membro precisa de um feedback seu. Clique em Avaliar em um dos membros.' },
+    { id: 'avaliar', espera: 'avaliou', fala: 'Dê uma nota técnica de 1 a 5 estrelas e escreva um comentário com os pontos fortes e o que pode melhorar. Atenção: o feedback é confidencial (só você e o dev veem) e não pode ser editado depois.' },
+    { id: 'feedback-ok', foco: 'feedback', fala: 'Feedback enviado! O membro passou a aparecer como Avaliado e você pode reabrir o texto em “ver feedback”. A barra mostra quantos faltam, e o ideal é avaliar a equipe inteira. Avalie o outro membro também, se quiser, e clique em Continuar.' },
+    { id: 'fim',
+      fala: `Tutorial concluído! Você criou uma tarefa, analisou o PR, concluiu o projeto e avaliou a equipe. Seu selo de Líder (${stack.titulo}) já está no seu perfil.`,
+      falaCancelado: `Projeto cancelado! O quadro virou somente leitura. Como o projeto não foi concluído, o painel de avaliação não aparece (refaça o tutorial e escolha Concluir para conhecê-lo). Seu selo de Líder (${stack.titulo}) já está no seu perfil.` },
   ];
 }
 
@@ -101,8 +108,6 @@ export default function TutorialLider({ stack, onRefazer }) {
     evento('criada');
   };
 
-  const criarPorMim = () => criar({ titulo: t.titulo, descricao: t.descricao, responsaveis: [CAIO], links: [], linkRepositorio: '' });
-
   // ---- o dev "trabalha" na tarefa: Em Andamento, depois Em Revisão com PR ----
   const avancarTempo = () => {
     if (simulando || idNovo == null) return;
@@ -169,9 +174,12 @@ export default function TutorialLider({ stack, onRefazer }) {
 
   const encerrar = () => {
     if (!confirmando) return;
-    setStatusProjeto(confirmando === 'finalizar' ? 'CONCLUIDO' : 'CANCELADO');
+    const cancelou = confirmando === 'cancelar';
+    setStatusProjeto(cancelou ? 'CANCELADO' : 'CONCLUIDO');
     setConfirmando(null);
-    evento('encerrado');
+    // Projeto cancelado não tem avaliação da equipe (igual ao sistema real): vai direto ao fim
+    if (cancelou) setPasso(passos.findIndex((p) => p.id === 'fim'));
+    else evento('encerrado');
   };
 
   // ---- botões do balão ----
@@ -187,55 +195,52 @@ export default function TutorialLider({ stack, onRefazer }) {
     case 'quadro':
       acoes = <button type="button" className="task-btn" onClick={proximo}>Continuar</button>;
       break;
-    case 'nova':
-      acoes = <button type="button" className="task-btn task-btn-sec" onClick={abrirCriar}>Abrir por mim</button>;
-      break;
-    case 'criar':
-      acoes = (
-        <>
-          <pre className="trn-bloco"><b>Nome:</b> {t.titulo}{'\n'}<b>Descrição:</b> {t.descricao}</pre>
-          <button type="button" className="task-btn task-btn-sec" onClick={criarPorMim}>Criar por mim</button>
-        </>
-      );
-      break;
     case 'tempo':
+      // Único botão "simulado": o trabalho do dev não depende do líder
       acoes = (
         <button type="button" className="task-btn" disabled={simulando} onClick={avancarTempo}>
           {simulando ? 'O dev está trabalhando...' : 'Avançar no tempo'}
         </button>
       );
       break;
-    case 'revisao':
-      acoes = <button type="button" className="task-btn task-btn-sec" onClick={() => abrir(tarefas.find((x) => x.id === idNovo))}>Abrir por mim</button>;
-      break;
-    case 'analisar':
-      acoes = <button type="button" className="task-btn task-btn-sec" onClick={() => verificar(idNovo)}>Verificar por mim</button>;
-      break;
-    case 'decidir':
-      acoes = <button type="button" className="task-btn task-btn-sec" onClick={() => mover(idNovo, 'CONCLUIDO')}>Aceitar por mim</button>;
-      break;
-    case 'detalhes':
-      acoes = <button type="button" className="task-btn task-btn-sec" onClick={abrirDetalhes}>Abrir por mim</button>;
-      break;
-    case 'encerrar':
-      acoes = <button type="button" className="task-btn task-btn-sec" onClick={() => escolherEncerramento('finalizar')}>Concluir por mim</button>;
+    case 'feedback-ok':
+      acoes = <button type="button" className="task-btn" onClick={proximo}>Continuar</button>;
       break;
     case 'confirmar':
-      acoes = confirmando
-        ? <button type="button" className="task-btn task-btn-sec" onClick={encerrar} disabled={confirmando === 'cancelar' && !motivo.trim()}>Confirmar por mim</button>
-        : <button type="button" className="task-btn task-btn-sec" onClick={() => setConfirmando('finalizar')}>Reabrir a confirmação</button>;
+      acoes = !confirmando
+        ? <button type="button" className="task-btn task-btn-sec" onClick={() => setConfirmando('finalizar')}>Reabrir a confirmação</button>
+        : null;
       break;
     case 'fim':
       acoes = (
-        <div className="trn-acoes">
+        <>
           <button type="button" className="task-btn" onClick={() => navigate(ROTA_TUTORIAIS)}>Outros tutoriais</button>
           <button type="button" className="task-btn task-btn-sec" onClick={onRefazer}>Refazer</button>
           <button type="button" className="task-btn task-btn-sec" onClick={() => navigate(ROUTES.hub)}>Voltar ao Hub</button>
-        </div>
+        </>
       );
       break;
     default:
   }
+
+  const extra = (
+    <>
+      {nota && <p className="trn-nota">{nota}</p>}
+      {atual.id === 'avaliar' && (
+        <Copiavel rotulo="Comentário de exemplo" texto="Boa comunicação e entregas no prazo. Pode melhorar a cobertura de testes." />
+      )}
+      {atual.id === 'fim' && statusProjeto === 'CANCELADO' && (
+        <p className="trn-nota">Cancelar é irreversível e exige um motivo. Já concluir abre a avaliação da equipe.</p>
+      )}
+      {atual.id === 'criar' && (
+        <>
+          <Copiavel rotulo="Nome" texto={t.titulo} />
+          <Copiavel rotulo="Descrição" texto={t.descricao} />
+          <Copiavel rotulo="Repositório" texto={REPO_EXEMPLO} />
+        </>
+      )}
+    </>
+  );
 
   return (
     <div className="project-page project-page-wide trn-page" data-foco={atual.foco ?? ''}>
@@ -273,6 +278,14 @@ export default function TutorialLider({ stack, onRefazer }) {
             ? 'Este projeto foi concluído. O quadro está somente para leitura.'
             : 'Este projeto foi cancelado. O quadro está somente para leitura.'}
         </div>
+      )}
+
+      {statusProjeto === 'CONCLUIDO' && (
+        <FeedbackSimulado
+          equipe={[MARINA, CAIO]}
+          onAbrir={() => evento('abriu-avaliacao')}
+          onEnviou={() => evento('avaliou')}
+        />
       )}
 
       <div className="project-layout">
@@ -380,8 +393,7 @@ export default function TutorialLider({ stack, onRefazer }) {
         </div>
       )}
 
-      <BeeDock fala={atual.fala} passo={passo} total={passos.length}>
-        {nota && <p className="trn-nota">{nota}</p>}
+      <BeeDock fala={atual.falaCancelado && statusProjeto === 'CANCELADO' ? atual.falaCancelado : atual.fala} passo={passo} total={passos.length} extra={extra}>
         {reabrirCard && (
           <button type="button" className="task-btn task-btn-sec" onClick={() => setIdAberta(idNovo)}>Reabrir o card</button>
         )}

@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Avatar from '../components/Avatar';
 import ProjectCard from '../components/ProjectCard';
+import Selo from '../components/Selo';
+import { ORDEM_TIPOS, tituloSelo } from '../tutorials/selos';
 import './ProfilePage.css';
 import {
   editarUsuario,
@@ -8,6 +10,9 @@ import {
   alterarSenha,
   getUsuarioById,
   getProjetosDoUsuario,
+  listarSelosDoUsuario,
+  fixarSelo,
+  desafixarSelo,
   urlImagem,
 } from '../services/api';
 
@@ -86,6 +91,10 @@ export default function ProfilePage({ userId = null, onVoltar }) {
   const [loadingProjetos, setLoadingProjetos] = useState(true);
   const [erroProjetos, setErroProjetos] = useState('');
 
+  // selos conquistados e o selo escolhido no modo edição ('' = nenhum)
+  const [selos, setSelos] = useState([]);
+  const [seloEscolhido, setSeloEscolhido] = useState('');
+
   // foto escolhida no computador (ainda não enviada)
   const [arquivoFoto, setArquivoFoto] = useState(null);
   const [preview, setPreview] = useState('');
@@ -160,6 +169,24 @@ export default function ProfilePage({ userId = null, onVoltar }) {
     };
   }, [targetId]);
 
+  // carrega os selos (separado: sem selos, o perfil continua funcionando)
+  useEffect(() => {
+    if (targetId == null) return;
+    let cancelado = false;
+
+    listarSelosDoUsuario(targetId)
+      .then((lista) => {
+        if (!cancelado) setSelos(Array.isArray(lista) ? lista : []);
+      })
+      .catch(() => {
+        if (!cancelado) setSelos([]);
+      });
+
+    return () => {
+      cancelado = true;
+    };
+  }, [targetId]);
+
   // libera a URL temporária do preview
   useEffect(() => {
     return () => {
@@ -179,6 +206,7 @@ export default function ProfilePage({ userId = null, onVoltar }) {
   const iniciarEdicao = () => {
     limparRascunhos();
     setForm(perfil);
+    setSeloEscolhido(selos.find((s) => s.fixado)?.tipo ?? '');
     setEditing(true);
   };
 
@@ -226,6 +254,14 @@ export default function ProfilePage({ userId = null, onVoltar }) {
 
       if (arquivoFoto) {
         atualizado = await atualizarFoto(perfil.id, arquivoFoto);
+      }
+
+      // selo em destaque: só chama o back se a escolha mudou
+      const tipoFixadoAtual = selos.find((s) => s.fixado)?.tipo ?? '';
+      if (seloEscolhido !== tipoFixadoAtual) {
+        if (seloEscolhido) await fixarSelo(seloEscolhido);
+        else await desafixarSelo();
+        setSelos((prev) => prev.map((s) => ({ ...s, fixado: s.tipo === seloEscolhido })));
       }
 
       const novo = paraPerfil(atualizado);
@@ -305,8 +341,13 @@ export default function ProfilePage({ userId = null, onVoltar }) {
       : null;
   const githubUrl = normalizarLink(perfil.linkGithub);
 
+  // durante a edição mostra a prévia da escolha; fora dela, o selo realmente fixado
+  const seloFixado = editing
+    ? selos.find((s) => s.tipo === seloEscolhido) ?? null
+    : selos.find((s) => s.fixado) ?? null;
+
   return (
-  <div className="nav-panel profile-page">
+    <div className="nav-panel profile-page">
       {/* ===== Cabeçalho do perfil (igual para qualquer usuário) ===== */}
       <div className="profile-summary section-card">
         <div className="profile-avatar-container">
@@ -317,7 +358,14 @@ export default function ProfilePage({ userId = null, onVoltar }) {
         </div>
 
         <div className="profile-meta">
-          <h2>{perfil.nome || 'Usuário'}</h2>
+          <div className="profile-name-row">
+            <h2>{perfil.nome || 'Usuário'}</h2>
+            {seloFixado && (
+              <span title={tituloSelo(seloFixado.tipo, seloFixado.stack)}>
+                <Selo tipo={seloFixado.tipo} stack={seloFixado.stack} conquistado tamanho={44} />
+              </span>
+            )}
+          </div>
           {isOwner && perfil.email && <p>{perfil.email}</p>}
           {githubUrl && (
             <a className="profile-link" href={githubUrl} target="_blank" rel="noopener noreferrer">
@@ -354,8 +402,6 @@ export default function ProfilePage({ userId = null, onVoltar }) {
                   : 'Este usuário ainda não escreveu uma descrição.')}
             </p>
           </div>
-
-          
 
           {/* ===== Projetos do usuário (somente leitura, sem candidatura) ===== */}
           <section className="profile-projects">
@@ -420,6 +466,40 @@ export default function ProfilePage({ userId = null, onVoltar }) {
                   )}
                 </div>
               </div>
+
+              {selos.length > 0 && (
+                <div className="field" style={{ gridColumn: '1 / -1' }}>
+                  <label>Selo em destaque</label>
+                  <div className="selo-opcoes">
+                    <button
+                      type="button"
+                      className={`selo-opcao${seloEscolhido === '' ? ' ativo' : ''}`}
+                      aria-pressed={seloEscolhido === ''}
+                      onClick={() => setSeloEscolhido('')}
+                    >
+                      <span className="selo-opcao-vazio">—</span>
+                      <span>Nenhum</span>
+                    </button>
+
+                    {ORDEM_TIPOS.map((tipo) => {
+                      const selo = selos.find((s) => s.tipo === tipo);
+                      if (!selo) return null; // só os conquistados
+                      return (
+                        <button
+                          key={tipo}
+                          type="button"
+                          className={`selo-opcao${seloEscolhido === tipo ? ' ativo' : ''}`}
+                          aria-pressed={seloEscolhido === tipo}
+                          onClick={() => setSeloEscolhido(tipo)}
+                        >
+                          <Selo tipo={tipo} stack={selo.stack} conquistado tamanho={48} />
+                          <span>{tituloSelo(tipo, selo.stack)}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
 
               <div className="field" style={{ gridColumn: '1 / -1' }}>
                 <label htmlFor="descricao">Descrição</label>

@@ -87,3 +87,39 @@ fun TelaBoasVindas() {
 ];
 
 export const buscarStack = (id) => STACKS.find((s) => s.id === id);
+
+// Campos usados pelo editor ilustrativo do tutorial do desenvolvedor.
+// padrao = verificação leve (regex); dica aparece se o texto não bater com o padrão.
+const EXTRAS_EDITOR = {
+  front: {
+    rotulo: 'Seu CSS',
+    placeholder: 'Escreva o CSS do container .pai aqui',
+    padrao: /center|auto|translate/i,
+    dica: 'Dica: com Flexbox, use display: flex, justify-content: center e align-items: center no container.',
+  },
+  back: {
+    rotulo: 'Sua classe',
+    placeholder: 'Escreva sua classe aqui',
+    padrao: /\bclass\b/i,
+    dica: 'Dica: toda classe começa com a palavra class, seguida do nome (Usuario) e do corpo.',
+  },
+  mobile: {
+    rotulo: 'Seu código',
+    placeholder: 'Escreva o código da tela aqui',
+    padrao: /text|button/i,
+    dica: 'Dica: você precisa de dois componentes, um para o texto e outro para o botão.',
+  },
+  gamedev: {
+    rotulo: 'Seu código',
+    placeholder: 'Escreva o código de movimento aqui',
+    padrao: /translate|position|velocity|move|\+=|\+\+/i,
+    dica: 'Dica: a cada quadro, some um valor à posição X do personagem (e multiplique por deltaTime).',
+  },
+  ia: {
+    rotulo: 'Seu prompt',
+    placeholder: 'Escreva seu prompt aqui',
+    padrao: /api/i,
+    dica: 'Dica: diga o assunto (API), para quem é a explicação e, se quiser, o formato esperado.',
+  },
+};
+STACKS.forEach((s) => Object.assign(s.tarefa, EXTRAS_EDITOR[s.id]));

@@ -4,6 +4,7 @@ import './NewsPage.css';
 import ProfileWidget from '../components/ProfileWidget';
 import Avatar from '../components/Avatar';
 import { urlImagem } from '../services/api';
+import SeloFixado from '../components/SeloFixado';
 
 const API_BASE = 'http://localhost:8080';          
 const POSTS_URL = `${API_BASE}/api/postagens`;
@@ -38,6 +39,7 @@ const lerUsuarioLogado = () => {
     const u = JSON.parse(localStorage.getItem('user') || 'null') || {};
     return {
       nome: u.nome,
+      id: u.id,
       foto: resolverFoto(u.fotoPerfil),
       // O frontend usa o cargo apenas para controlar a exibição do formulário.
       // A autorização real continua sendo feita pelo backend.
@@ -61,6 +63,7 @@ const normalizarPost = (p) => {
     author: autorObj.nome || 'Utilizador',
     avatar: resolverFoto(autorObj.fotoUrl),
     role: '', 
+    idAutor: autorObj.id ?? autorObj.idUsuario ?? p.idAutor ?? null,
     createdAt: p.dataCriacao,
     content: p.conteudo,
     
@@ -491,7 +494,13 @@ Notícias
                           className="post-user-avatar"
                         />
                         <div>
-                          <h4>{post.author}</h4>
+                            <h4 style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                            {post.author}
+                            <SeloFixado
+                              idUsuario={post.idAutor ?? (post.author === usuario.nome ? usuario.id : null)}
+                              tamanho={22}
+                            />
+                          </h4>
                           <span>
                             {post.role && `${post.role} • `}
                             {formatarTempo(post.createdAt)}

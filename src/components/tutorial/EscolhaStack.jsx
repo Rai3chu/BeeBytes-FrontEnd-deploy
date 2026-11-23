@@ -1,5 +1,5 @@
 import { STACKS } from '../../tutorials/stacks';
-import IconeStack from '../IconeStack';
+import Selo from '../Selo';
 import './Tutorial.css';
 
 export default function EscolhaStack({ tipo, onEscolher, onVoltar }) {
@@ -16,7 +16,7 @@ export default function EscolhaStack({ tipo, onEscolher, onVoltar }) {
       <div className="trn-stacks">
         {STACKS.map((s) => (
           <button key={s.id} type="button" className="trn-stack" onClick={() => onEscolher(s)}>
-            <span className="trn-stack-icone"><IconeStack stack={s.id} tamanho={32} /></span>
+            <span className="trn-stack-icone"><Selo tipo={tipo} stack={s.id} tamanho={56} /></span>
             <span className="trn-stack-titulo">{s.titulo}</span>
             <span className="trn-stack-desc">{s.descricao}</span>
             <span className="trn-stack-tarefa">Tarefa: {s.tarefa.titulo}</span>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import Avatar from './Avatar';
+import SeloFixado from './SeloFixado';
 import { getUsuarioById, urlImagem } from '../services/api';
 
 const lerUsuarioLocal = () => {
@@ -131,15 +132,19 @@ export default function ProfileWidget({ onAbrirPerfil }) {
       </div>
 
       <div className="widget-profile-info">
-        <h3
-          style={{
-            cursor: onAbrirPerfil ? 'pointer' : 'default',
-          }}
-          onClick={abrirMeuPerfil}
-        >
-          {usuario.nome || 'Usuário'}
-        </h3>
-
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+          <h3
+            style={{
+              margin: 0,
+              cursor: onAbrirPerfil ? 'pointer' : 'default',
+            }}
+            onClick={abrirMeuPerfil}
+          >
+            {usuario.nome || 'Usuário'}
+          </h3>
+          <SeloFixado idUsuario={usuario.id} tamanho={32} />
+        </div>
+        
         <p className="widget-headline">
           {loading
             ? 'Carregando...'

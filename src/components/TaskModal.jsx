@@ -162,67 +162,6 @@ export default function TaskModal({
                 </>
               )}
             </section>
-
-            <section className="task-section-dark" style={{ marginTop: '20px' }}>
-            <h3>Pull Request / Integração:</h3>
-          
-            {/* RF16: alerta vermelho com instruções de Git */}
-            {conflito && (
-              <div className="task-alert-dark">
-                <strong>⚠️ Conflito detetado.</strong>
-                {instrucoes.length > 0 ? (
-                  <ul style={{ listStyle: 'none', paddingLeft: 0 }}>
-                    {instrucoes.map((passo, i) => <li key={i}>{passo}</li>)}
-                  </ul>
-                ) : (
-                  <p>Resolva os conflitos localmente e faça push.</p>
-                )}
-              </div>
-            )}
-          
-            {emAndamento && podeAgirNoPr ? (
-              <form className="task-pr-form-dark" onSubmit={salvarPr}>
-                <input
-                  value={url}
-                  onChange={(e) => setUrl(e.target.value)}
-                  placeholder="https://github.com/usuario/repo/pull/123"
-                />
-                <button type="submit" disabled={ocupado || !url.trim()}>
-                  {ocupado ? '...' : 'Salvar PR'}
-                </button>
-              </form>
-            ) : tarefa.urlPullRequest ? (
-              <div className="repo-link-dark pr-check-container">
-                <a href={tarefa.urlPullRequest} target="_blank" rel="noopener noreferrer">Ver Pull Request Aberto</a>
-              </div>
-            ) : !ehResponsavel || somenteLeitura ? (
-              <p className="task-text-muted">Nenhum Pull Request vinculado.</p>
-            ) : (
-              <p className="task-text-muted">Mova a tarefa para "Em Andamento" para enviar um PR.</p>
-            )}
-          
-            {/* Estado do PR visível para todos os que veem a tarefa */}
-            {tarefa.urlPullRequest && podeVerificar && tarefa.statusPr === 'LIMPO' && (
-              <p className="task-text-muted">✅ Sem conflitos com a branch de destino.</p>
-            )}
-            {tarefa.urlPullRequest && podeVerificar && tarefa.statusPr === 'PENDENTE_VERIFICACAO' && (
-              <p className="task-text-muted">
-                O GitHub ainda está calculando. Aguarde alguns segundos e clique em "Verificar Novamente".
-              </p>
-            )}
-          
-            {/* RF17: responsável ou líder */}
-            {tarefa.urlPullRequest && podeVerificar && podeReverificarPr && (
-              <button
-                className="task-btn-verificar"
-                disabled={ocupado}
-                onClick={() => executar(() => onVerificar(tarefa.id), 'Falha ao verificar PR.')}
-              >
-                {ocupado ? 'Verificando...' : 'Verificar Novamente'}
-              </button>
-            )}
-            {erro && <p className="task-erro-dark">{erro}</p>}
-          </section>
           </div>
 
           {/* COLUNA DIREITA */}
@@ -239,7 +178,7 @@ export default function TaskModal({
               )}
             </section>
 
-            <section className="task-section-dark" style={{ marginTop: '20px' }}>
+                        <section className="task-section-dark" style={{ marginTop: '20px' }}>
               <h3>Pull Request / Integração:</h3>
 
               {/* RF16: alerta vermelho com instruções de Git */}
@@ -256,7 +195,7 @@ export default function TaskModal({
                 </div>
               )}
 
-              {emAndamento && !somenteLeitura ? (
+              {emAndamento && podeAgirNoPr ? (
                 <form className="task-pr-form-dark" onSubmit={salvarPr}>
                   <input
                     value={url}
@@ -271,13 +210,13 @@ export default function TaskModal({
                 <div className="repo-link-dark pr-check-container">
                   <a href={tarefa.urlPullRequest} target="_blank" rel="noopener noreferrer">Ver Pull Request Aberto</a>
                 </div>
-              ) : somenteLeitura ? (
+              ) : !ehResponsavel || somenteLeitura ? (
                 <p className="task-text-muted">Nenhum Pull Request vinculado.</p>
               ) : (
                 <p className="task-text-muted">Mova a tarefa para "Em Andamento" para enviar um PR.</p>
               )}
 
-              {/* RF17: Verificar Novamente (oculto em projeto encerrado) */}
+              {/* Estado do PR (oculto em projeto encerrado) */}
               {tarefa.urlPullRequest && podeVerificar && !somenteLeitura && (
                 <>
                   {tarefa.statusPr === 'LIMPO' && (
@@ -288,14 +227,18 @@ export default function TaskModal({
                       O GitHub ainda está calculando. Aguarde alguns segundos e clique em "Verificar Novamente".
                     </p>
                   )}
-                  <button
-                    className="task-btn-verificar"
-                    disabled={ocupado}
-                    onClick={() => executar(() => onVerificar(tarefa.id), 'Falha ao verificar PR.')}
-                  >
-                    {ocupado ? 'Verificando...' : 'Verificar Novamente'}
-                  </button>
                 </>
+              )}
+
+              {/* RF17: responsável ou líder */}
+              {tarefa.urlPullRequest && podeVerificar && podeReverificarPr && (
+                <button
+                  className="task-btn-verificar"
+                  disabled={ocupado}
+                  onClick={() => executar(() => onVerificar(tarefa.id), 'Falha ao verificar PR.')}
+                >
+                  {ocupado ? 'Verificando...' : 'Verificar Novamente'}
+                </button>
               )}
               {erro && <p className="task-erro-dark">{erro}</p>}
             </section>

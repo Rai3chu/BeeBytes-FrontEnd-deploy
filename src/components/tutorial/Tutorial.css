@@ -1,5 +1,5 @@
 /* Tutorial.css: complementa ProjectPage.css (os tutoriais usam os componentes reais do projeto) */
-.trn-page { padding-bottom: 320px; }
+.trn-page { padding-bottom: 190px; }
 .trn-sub { margin: 6px 0 0; color: #a8a29e; font-size: 0.9rem; }
 .trn-page .task-btn-sec { margin-top: 0; }
 .trn-page .kanban-column { min-height: 36vh; }
@@ -12,6 +12,7 @@
 .trn-page[data-foco='revisao'] .kanban-column:nth-child(3),
 .trn-page[data-foco='concluido'] .kanban-column:nth-child(4),
 .trn-page[data-foco='chat'] .project-chat,
+.trn-page[data-foco='feedback'] .fb-panel,
 .trn-page[data-foco='nova'] .trn-btn-nova,
 .trn-page[data-foco='detalhes'] .trn-btn-detalhes,
 .trn-page[data-foco='topo'] .trn-btn-nova,
@@ -24,19 +25,6 @@
 .trn-acoes { display: flex; flex-wrap: wrap; gap: 8px; margin: 2px 0 8px; }
 .trn-acoes .task-btn { margin: 0; }
 .trn-nota { margin: 0 0 8px; color: #fbbf24; font-size: 0.85rem; }
-.trn-bloco {
-  margin: 0 0 10px;
-  padding: 10px 12px;
-  background: #0f0f0f;
-  border-radius: 8px;
-  color: #fde68a;
-  font-family: ui-monospace, Menlo, Consolas, monospace;
-  font-size: 0.78rem;
-  line-height: 1.55;
-  white-space: pre-wrap;
-  overflow-x: auto;
-}
-.trn-bloco b { color: #fbbf24; }
 
 /* Escolha de stack e aviso do líder */
 .trn-centro { max-width: 760px; margin: 0 auto; }
@@ -72,8 +60,69 @@
 .trn-oferta .trn-acoes { justify-content: center; margin: 0; }
 
 @media (prefers-reduced-motion: reduce) {
-  .trn-page[data-foco] .kanban-column, .trn-page[data-foco] .project-chat,
+  .trn-page[data-foco] .kanban-column, .trn-page[data-foco] .project-chat, .trn-page[data-foco] .fb-panel,
   .trn-page[data-foco] .trn-btn-nova, .trn-page[data-foco] .trn-btn-detalhes { animation: none; }
   .trn-stack { transition: none; }
   .trn-stack:hover { transform: none; }
 }
+
+/* Exemplo copiável dentro do balão */
+.trn-copia {
+  display: flex; align-items: center; gap: 8px; margin-top: 6px; padding: 4px 6px 4px 10px;
+  background: #0f0f0f; border-radius: 8px; font-size: 0.76rem; color: #fde68a;
+}
+.trn-copia-texto {
+  flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+}
+.trn-copia-texto b { color: #fbbf24; font-family: inherit; }
+.trn-copia button {
+  flex: none; padding: 3px 10px; font: inherit; font-size: 0.74rem; font-weight: 700;
+  color: #fbbf24; background: transparent; border: 1px solid #f59e0b; border-radius: 6px; cursor: pointer;
+}
+.trn-copia button:hover { background: rgba(245, 158, 11, 0.15); }
+
+/* Editor ilustrativo (passo de escrever o código) */
+.trn-editor-overlay {
+  position: fixed; inset: 0; z-index: 1200;
+  display: flex; align-items: center; justify-content: center;
+  padding: 16px 16px 130px;
+  background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(4px);
+}
+.trn-editor {
+  width: 100%; max-width: 760px; max-height: 100%; overflow-y: auto;
+  padding: 20px 22px; background: #1c1b16;
+  border: 1px solid rgba(245, 158, 11, 0.35); border-radius: 16px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6); color: #f5f5f4;
+}
+.trn-editor-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.trn-editor-topo h3 { margin: 0; color: #fbbf24; font-size: 1.15rem; }
+.trn-editor-tag {
+  padding: 2px 10px; font-size: 0.72rem; font-weight: 700; color: #fbbf24;
+  background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.5); border-radius: 999px;
+}
+.trn-editor-aviso {
+  margin: 0 0 12px; padding: 10px 12px; font-size: 0.85rem; line-height: 1.5; color: #fde68a;
+  background: rgba(245, 158, 11, 0.1); border-left: 4px solid #f59e0b; border-radius: 6px;
+}
+.trn-editor p { line-height: 1.5; }
+.trn-editor-desc { margin: 0 0 12px; color: #d6d3d1; font-size: 0.92rem; }
+.trn-editor label { display: block; margin: 0 0 6px; font-size: 0.82rem; font-weight: 600; color: #e7e5e4; }
+.trn-editor textarea {
+  display: block; width: 100%; box-sizing: border-box; min-height: 130px; resize: vertical;
+  font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.85rem; line-height: 1.5;
+}
+.trn-editor .task-alert-dark { margin: 12px 0 0; color: #f5f5f4; }
+.trn-editor .trn-acoes { margin: 14px 0 0; }
+
+/* Modais (em portal) ficam acima do balão do BB, sem ficar atrás dele */
+body:has(.trn-page) .criar-overlay,
+body:has(.trn-page) .task-overlay-dark,
+body:has(.trn-page) .modal-overlay {
+  box-sizing: border-box;
+  padding-bottom: 190px;
+}
+body:has(.trn-page) .criar-modal { max-height: 100%; }
+body:has(.trn-page) .task-modal-dark { height: auto; max-height: 100%; }
+body:has(.trn-page) .modal-box,
+body:has(.trn-page) .modal-detalhes-container { max-height: 100%; overflow-y: auto; }
