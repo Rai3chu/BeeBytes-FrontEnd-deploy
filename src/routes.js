@@ -13,6 +13,6 @@ export const ROUTES = {
 export const NAV_ITEMS = [
   { key: 'hub',           label: 'Hub',           path: ROUTES.hub },
   { key: 'projetos',      label: 'Projetos',      path: ROUTES.projects },
-  { key: 'noticias',      label: 'Notícias',      path: ROUTES.news },
+  { key: 'noticias',      label: 'Comunidade',      path: ROUTES.news },
   { key: 'configuracoes', label: 'Configurações', path: ROUTES.settings },
 ];

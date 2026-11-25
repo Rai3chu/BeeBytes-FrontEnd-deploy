@@ -191,7 +191,7 @@ export default function Hub() {
             </div>
 
             <button className="btn-create-project" onClick={() => setIsCreateModalOpen(true)}>
-              + Criar Projeto
+             Criar Projeto
             </button>
           </div>
         </section>
