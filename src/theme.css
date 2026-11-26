@@ -1,0 +1,653 @@
+/* ==========================================================================
+   theme-light.css
+   Ajustes do TEMA CLARO para as telas que usam cores fixas
+   (Hub, Notícias, Projetos, Perfil, Tutoriais do Hub).
+
+   - Só vale quando <html data-theme="light">. O tema escuro não muda em nada.
+   - Importe este arquivo POR ÚLTIMO (depois de App e dos outros CSS).
+   - Usa as variáveis do app.css (--accent, --text, --muted, --bg-input...).
+   ========================================================================== */
+
+
+/* ---------- 1) Variáveis ---------- */
+
+html[data-theme='light'] {
+  color-scheme: light;
+
+  /* variáveis --color-* usadas pelo CSS do Hub e das Notícias */
+  --color-bg-body: #f6f4ef;
+  --color-bg-header: #ffffff;
+  --color-bg-card: rgba(255, 254, 251, 0.92);
+  --color-bg-input: #ffffff;
+  --color-primary: #9a6410;
+  --color-primary-glow: rgba(170, 115, 15, 0.25);
+  --color-heading: #8a5509;
+  --color-text-main: #3a3226;
+  --color-text-muted: #6f6553;
+  --color-text-subtle: #8b8170;
+
+  /* barra de rolagem */
+  --scroll-track: rgba(60, 45, 20, 0.04);
+  --scroll-thumb: rgba(170, 115, 15, 0.35);
+  --scroll-thumb-hover: rgba(170, 115, 15, 0.7);
+
+  /* auxiliares usados só neste arquivo */
+  --lt-surface: #fffefb;
+  --lt-surface-2: #f3efe6;
+  --lt-line: rgba(60, 45, 20, 0.1);
+  --lt-overlay: rgba(60, 45, 20, 0.5);
+  --lt-ok: #047857;
+  --lt-danger: #b91c1c;
+  --lt-warn: #b45309;
+  --lt-on-accent: #2a1c05;
+}
+
+/* o CSS do Hub define o fundo do body com cores fixas */
+[data-theme='light'] body {
+  background: var(--page-gradient);
+  background-attachment: fixed;
+}
+
+
+/* ---------- 2) Texto ---------- */
+
+/* texto principal */
+[data-theme='light'] .welcome-overlay h2,
+[data-theme='light'] .form-group input,
+[data-theme='light'] .form-group textarea,
+[data-theme='light'] .form-group select,
+[data-theme='light'] .checkbox-item,
+[data-theme='light'] .tech-card-body h4,
+[data-theme='light'] .comment-meta strong,
+[data-theme='light'] .kanban-card h4,
+[data-theme='light'] .project-empty h2,
+[data-theme='light'] .chat-msg p,
+[data-theme='light'] .membro-item,
+[data-theme='light'] .membro-card span,
+[data-theme='light'] .modal-box,
+[data-theme='light'] .modal-detalhes-container,
+[data-theme='light'] .comment-input,
+[data-theme='light'] .task-input,
+[data-theme='light'] .create-post-card textarea,
+[data-theme='light'] .news-title-input,
+[data-theme='light'] .news-content-input,
+[data-theme='light'] .hubt-card,
+[data-theme='light'] .btn-cancel:hover {
+  color: var(--text);
+}
+
+/* texto secundário */
+[data-theme='light'] .descricao-texto,
+[data-theme='light'] .hubt-desc,
+[data-theme='light'] .comments-modal-post p,
+[data-theme='light'] .bee-news-card .bee-news-body {
+  color: var(--text-soft);
+}
+
+/* texto apagado */
+[data-theme='light'] .project-msg,
+[data-theme='light'] .project-empty p,
+[data-theme='light'] .kanban-card-desc,
+[data-theme='light'] .my-project-desc,
+[data-theme='light'] .my-project-status,
+[data-theme='light'] .chat-msg-hora,
+[data-theme='light'] .comment-meta span,
+[data-theme='light'] .bee-news-card .bee-news-time,
+[data-theme='light'] .hubt-rodape,
+[data-theme='light'] .membros-vazio,
+[data-theme='light'] .kanban-empty,
+[data-theme='light'] .comments-empty,
+[data-theme='light'] .project-chat-empty,
+[data-theme='light'] .options-dots-btn,
+[data-theme='light'] .modal-close,
+[data-theme='light'] .detalhes-close {
+  color: var(--muted);
+}
+
+/* títulos e destaques */
+[data-theme='light'] .project-header h2,
+[data-theme='light'] .kanban-column-header h3,
+[data-theme='light'] .project-chat-title,
+[data-theme='light'] .chat-msg-autor,
+[data-theme='light'] .my-project-top h3,
+[data-theme='light'] .membros-header,
+[data-theme='light'] .membros-btn,
+[data-theme='light'] .detalhes-header h2,
+[data-theme='light'] .detalhes-section h3,
+[data-theme='light'] .comments-modal-header h3,
+[data-theme='light'] .bee-news-card .bee-news-title,
+[data-theme='light'] .hubt-titulo,
+[data-theme='light'] .task-btn-sec,
+[data-theme='light'] .btn-apply-secondary,
+[data-theme='light'] .kanban-count,
+[data-theme='light'] .kanban-tag-pr,
+[data-theme='light'] .kanban-tag-revisao,
+[data-theme='light'] .hubt-aviso,
+[data-theme='light'] .action-btn.liked,
+[data-theme='light'] .modal-close:hover {
+  color: var(--accent-strong);
+}
+
+[data-theme='light'] .bee-news-card .bee-news-label {
+  color: var(--accent);
+}
+
+[data-theme='light'] .search-box input::placeholder {
+  color: #9a907d;
+}
+
+
+/* ---------- 3) Superfícies (cards, modais, popups) ---------- */
+
+/* fundo claro sólido */
+[data-theme='light'] .modal-content,
+[data-theme='light'] .comments-modal,
+[data-theme='light'] .modal-box,
+[data-theme='light'] .modal-detalhes-container,
+[data-theme='light'] .project-chat,
+[data-theme='light'] .my-project-card,
+[data-theme='light'] .membros-popup,
+[data-theme='light'] .bee-news-card,
+[data-theme='light'] .options-dropdown,
+[data-theme='light'] .kanban-card,
+[data-theme='light'] .hubt-card {
+  background: var(--lt-surface);
+}
+
+/* fundo levemente azulado (áreas "dentro" de outras) */
+[data-theme='light'] .kanban-column,
+[data-theme='light'] .detalhes-header,
+[data-theme='light'] .detalhes-footer,
+[data-theme='light'] .membros-header,
+[data-theme='light'] .project-chat-form,
+[data-theme='light'] .comment-form,
+[data-theme='light'] .membro-card {
+  background: var(--lt-surface-2);
+}
+
+[data-theme='light'] .kanban-column.drag-over {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+/* campos de texto */
+[data-theme='light'] .task-input,
+[data-theme='light'] .comment-input,
+[data-theme='light'] .create-post-card textarea,
+[data-theme='light'] .news-title-input,
+[data-theme='light'] .news-content-input,
+[data-theme='light'] .widget-avatar {
+  background: var(--bg-input);
+}
+
+/* bordas douradas -> bordas do tema */
+[data-theme='light'] .project-card,
+[data-theme='light'] .profile-widget-card,
+[data-theme='light'] .profile-stats-card,
+[data-theme='light'] .profile-links-card,
+[data-theme='light'] .news-tabs-header,
+[data-theme='light'] .create-post-card,
+[data-theme='light'] .create-news-card,
+[data-theme='light'] .tech-card,
+[data-theme='light'] .news-reader-notice,
+[data-theme='light'] .bee-news-card,
+[data-theme='light'] .modal-content,
+[data-theme='light'] .comments-modal,
+[data-theme='light'] .modal-box,
+[data-theme='light'] .modal-detalhes-container,
+[data-theme='light'] .project-chat,
+[data-theme='light'] .my-project-card,
+[data-theme='light'] .kanban-column,
+[data-theme='light'] .membros-popup,
+[data-theme='light'] .membros-btn,
+[data-theme='light'] .options-dropdown,
+[data-theme='light'] .checkbox-grid,
+[data-theme='light'] .form-group input,
+[data-theme='light'] .form-group textarea,
+[data-theme='light'] .form-group select,
+[data-theme='light'] .task-input,
+[data-theme='light'] .comment-input,
+[data-theme='light'] .hubt-card,
+[data-theme='light'] .widget-banner {
+  border-color: var(--accent-border);
+}
+
+/* bordas brancas -> bordas neutras */
+[data-theme='light'] .post-card,
+[data-theme='light'] .kanban-card,
+[data-theme='light'] .membro-card,
+[data-theme='light'] .tag,
+[data-theme='light'] .create-post-card textarea,
+[data-theme='light'] .news-title-input,
+[data-theme='light'] .news-content-input,
+[data-theme='light'] .btn-cancel {
+  border-color: var(--lt-line);
+}
+
+[data-theme='light'] .card-footer,
+[data-theme='light'] .modal-footer,
+[data-theme='light'] .post-actions,
+[data-theme='light'] .widget-profile-info,
+[data-theme='light'] .comment-form,
+[data-theme='light'] .project-chat-form,
+[data-theme='light'] .kanban-card-revisao,
+[data-theme='light'] .my-project-actions,
+[data-theme='light'] .detalhes-footer {
+  border-top-color: var(--lt-line);
+}
+
+[data-theme='light'] .comments-modal-header,
+[data-theme='light'] .comments-modal-post,
+[data-theme='light'] .project-chat-title,
+[data-theme='light'] .detalhes-header,
+[data-theme='light'] .detalhes-section h3 {
+  border-bottom-color: var(--lt-line);
+}
+
+[data-theme='light'] .membros-header {
+  border-bottom-color: var(--accent-border);
+}
+
+/* sombras */
+[data-theme='light'] .project-card,
+[data-theme='light'] .profile-widget-card,
+[data-theme='light'] .profile-stats-card,
+[data-theme='light'] .profile-links-card,
+[data-theme='light'] .modal-content,
+[data-theme='light'] .comments-modal,
+[data-theme='light'] .modal-box,
+[data-theme='light'] .modal-detalhes-container,
+[data-theme='light'] .membros-popup,
+[data-theme='light'] .options-dropdown {
+  box-shadow: 0 12px 28px var(--shadow);
+}
+
+[data-theme='light'] .project-card:hover {
+  box-shadow: 0 16px 34px var(--shadow);
+}
+
+/* fundo escurecido atrás dos modais */
+[data-theme='light'] .modal-overlay {
+  background: var(--lt-overlay);
+}
+
+/* banner do card de perfil (Notícias) */
+[data-theme='light'] .widget-banner {
+  background: linear-gradient(135deg, var(--accent-soft), var(--bg-soft));
+}
+
+[data-theme='light'] .widget-company {
+  background: rgba(60, 45, 20, 0.03);
+}
+
+
+/* ---------- 4) Destaques com fundo suave (badges, abas, tags) ---------- */
+
+[data-theme='light'] .welcome-badge,
+[data-theme='light'] .badge-type,
+[data-theme='light'] .modal-vaga-highlight,
+[data-theme='light'] .tag:hover,
+[data-theme='light'] .membro-item.lider,
+[data-theme='light'] .membros-total,
+[data-theme='light'] .kanban-count,
+[data-theme='light'] .kanban-tag-pr,
+[data-theme='light'] .kanban-tag-revisao,
+[data-theme='light'] .hubt-aviso,
+[data-theme='light'] .chat-msg-minha {
+  background: var(--accent-soft);
+}
+
+[data-theme='light'] .welcome-badge,
+[data-theme='light'] .badge-type,
+[data-theme='light'] .modal-vaga-highlight,
+[data-theme='light'] .tag:hover,
+[data-theme='light'] .membro-item.lider {
+  border-color: var(--accent-border);
+}
+
+[data-theme='light'] .tab-btn.active {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--accent-strong);
+}
+
+[data-theme='light'] .kanban-tag-info {
+  background: rgba(60, 45, 20, 0.06);
+  color: var(--muted);
+}
+
+[data-theme='light'] .membro-item:hover,
+[data-theme='light'] .options-dots-btn:hover {
+  background: rgba(60, 45, 20, 0.06);
+}
+
+[data-theme='light'] .options-dots-btn:hover {
+  color: var(--text);
+}
+
+[data-theme='light'] .chat-msg,
+[data-theme='light'] .comment-bubble,
+[data-theme='light'] .comments-modal-post {
+  background: rgba(60, 45, 20, 0.05);
+}
+
+[data-theme='light'] .chat-msg-minha {
+  background: var(--accent-soft);
+}
+
+[data-theme='light'] .kanban-avatar {
+  border-color: var(--lt-surface);
+}
+
+[data-theme='light'] .kanban-avatar-mais {
+  background: #d9d2c3;
+  color: var(--text);
+}
+
+
+/* ---------- 5) Botões de ação (fundo de destaque + texto branco) ---------- */
+
+[data-theme='light'] .btn-apply,
+[data-theme='light'] .btn-create-project,
+[data-theme='light'] .btn-publish,
+[data-theme='light'] .task-btn,
+[data-theme='light'] .comment-send,
+[data-theme='light'] .membro-selo,
+[data-theme='light'] .my-project-role,
+[data-theme='light'] .widget-avatar.avatar-inicial,
+[data-theme='light'] .post-user-avatar.avatar-inicial,
+[data-theme='light'] .comment-avatar.avatar-inicial {
+  background: var(--accent);
+  color: var(--lt-on-accent);
+}
+
+[data-theme='light'] .btn-apply:hover,
+[data-theme='light'] .btn-create-project:hover,
+[data-theme='light'] .btn-publish:hover,
+[data-theme='light'] .task-btn:hover:not(:disabled),
+[data-theme='light'] .comment-send:hover:not(:disabled) {
+  background: var(--accent-strong);
+}
+
+[data-theme='light'] .btn-apply,
+[data-theme='light'] .btn-create-project {
+  box-shadow: 0 8px 20px var(--accent-soft);
+}
+
+/* botões com contorno */
+[data-theme='light'] .task-btn-sec,
+[data-theme='light'] .btn-apply-secondary {
+  background: transparent;
+  border-color: var(--accent);
+}
+
+[data-theme='light'] .task-btn-sec:hover:not(:disabled),
+[data-theme='light'] .btn-apply-secondary:hover:not(:disabled) {
+  background: var(--accent-soft);
+}
+
+[data-theme='light'] .task-btn-ok,
+[data-theme='light'] .task-btn-perigo {
+  color: #ffffff;
+}
+
+[data-theme='light'] .task-btn-ok { background: var(--lt-ok); }
+[data-theme='light'] .task-btn-perigo { background: var(--lt-danger); }
+
+[data-theme='light'] .btn-cancel:hover {
+  background: rgba(60, 45, 20, 0.05);
+}
+
+
+/* ---------- 6) Estados: sucesso, aviso, erro ---------- */
+
+[data-theme='light'] .estado-criador,
+[data-theme='light'] .estado-aprovada,
+[data-theme='light'] .apply-feedback-ok,
+[data-theme='light'] .hubt-ok,
+[data-theme='light'] .project-banner-concluido,
+[data-theme='light'] .my-project-status-concluido,
+[data-theme='light'] .profile-projects .project-status.status-concluido,
+[data-theme='light'] .kanban-card-revisao .task-btn-aprovar {
+  color: var(--lt-ok);
+}
+
+[data-theme='light'] .estado-pendente {
+  color: var(--lt-warn);
+}
+
+[data-theme='light'] .estado-rejeitada,
+[data-theme='light'] .apply-feedback-erro,
+[data-theme='light'] .form-error-msg,
+[data-theme='light'] .task-erro-dark,
+[data-theme='light'] .task-alert-dark ul,
+[data-theme='light'] .project-msg-erro,
+[data-theme='light'] .project-banner-cancelado,
+[data-theme='light'] .my-project-status-cancelado,
+[data-theme='light'] .profile-projects .project-status.status-cancelado,
+[data-theme='light'] .kanban-card-revisao .task-btn-devolver,
+[data-theme='light'] .btn-sair,
+[data-theme='light'] .my-project-confirm,
+[data-theme='light'] .delete-post-btn,
+[data-theme='light'] .kanban-tag-conflito {
+  color: var(--lt-danger);
+}
+
+[data-theme='light'] .my-project-status-em_andamento,
+[data-theme='light'] .profile-projects .project-status.status-andamento {
+  color: #1d4ed8;
+}
+
+[data-theme='light'] .btn-sair {
+  border-color: rgba(185, 28, 28, 0.5);
+}
+
+[data-theme='light'] .kanban-tag-conflito {
+  background: rgba(185, 28, 28, 0.08);
+  border-color: rgba(185, 28, 28, 0.4);
+}
+
+[data-theme='light'] .hubt-card.feito {
+  border-color: rgba(4, 120, 87, 0.5);
+}
+
+[data-theme='light'] .hubt-ok {
+  background: rgba(4, 120, 87, 0.12);
+}
+
+
+/* ---------- 7) Barras de rolagem do chat ---------- */
+
+[data-theme='light'] .project-chat-list {
+  scrollbar-color: rgba(170, 115, 15, 0.5) transparent;
+}
+
+[data-theme='light'] .project-chat-list::-webkit-scrollbar-thumb {
+  background: rgba(170, 115, 15, 0.4);
+}
+
+[data-theme='light'] .project-chat-list::-webkit-scrollbar-thumb:hover {
+  background: rgba(170, 115, 15, 0.7);
+}
+
+
+/* ==========================================================================
+   8) Polimento visual
+   ========================================================================== */
+
+/* botão primário (ex.: "Editar perfil"): texto branco no tema claro */
+[data-theme='light'] .primary-btn {
+  color: var(--lt-on-accent);
+  box-shadow: 0 10px 24px rgba(170, 115, 15, 0.28);
+}
+
+/* cards brancos, com borda e sombra suaves */
+[data-theme='light'] .project-card,
+[data-theme='light'] .post-card,
+[data-theme='light'] .tech-card,
+[data-theme='light'] .profile-projects .project-card {
+  background: var(--lt-surface);
+  border: 1px solid var(--accent-border);
+  box-shadow: 0 8px 24px rgba(90, 70, 30, 0.12);
+}
+
+[data-theme='light'] .project-card:hover,
+[data-theme='light'] .tech-card:hover,
+[data-theme='light'] .profile-projects .project-card:hover {
+  border-color: var(--accent);
+  box-shadow: 0 14px 32px rgba(170, 115, 15, 0.16);
+}
+
+/* foco do teclado na barra de navegação (vale para os dois temas):
+   troca o contorno preto padrão do navegador por um mais discreto */
+.topbar button:focus {
+  outline: none;
+}
+
+.topbar button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: 8px;
+}
+
+
+/* ==========================================================================
+   9) Ajustes da paleta quente (dourado)
+   ========================================================================== */
+
+/* botão primário em dourado, como no tema escuro */
+[data-theme='light'] .primary-btn {
+  background: linear-gradient(135deg, #f6c453, #e8a620);
+}
+
+/* anel do avatar na barra: dourado em vez do azul fixo do app.css */
+[data-theme='light'] .topbar .avatar-button {
+  border-color: var(--accent);
+}
+
+[data-theme='light'] .topbar .avatar-button.active {
+  box-shadow: 0 0 12px rgba(232, 166, 32, 0.5);
+}
+
+
+/* ==========================================================================
+   10) TEMA ESCURO: paleta única (carvão quente + âmbar)
+
+   Antes havia duas famílias de cor misturadas: azul-marinho (App.css, Perfil,
+   Configurações, barra) e marrom (Hub, Comunidade). Agora tudo usa a mesma
+   base, que já era a dos modais e do Kanban (#1c1b16 + âmbar).
+   Vale quando <html data-theme="dark"> (o script do index.html e o
+   applySettings sempre definem esse atributo).
+   ========================================================================== */
+
+html[data-theme='dark'] {
+  /* superfícies */
+  --bg-base: #0f0e0b;
+  --bg-elevated: #1c1b16;
+  --bg-surface: #1c1b16;
+  --bg-soft: #26241c;
+  --bg-input: #0f0e0b;
+
+  /* destaque (um único dourado) */
+  --accent: #f59e0b;
+  --accent-strong: #fbbf24;
+  --accent-soft: rgba(245, 158, 11, 0.14);
+  --accent-border: rgba(245, 158, 11, 0.28);
+
+  /* texto */
+  --text: #f5f5f4;
+  --text-soft: #d6d3d1;
+  --muted: #a8a29e;
+
+  --success: #34d399;
+  --warning: #fbbf24;
+  --shadow: rgba(0, 0, 0, 0.5);
+
+  /* gradiente de fundo original do Hub */
+  --page-gradient: radial-gradient(circle at 50% 30%, #22222b 0%, #131317 55%, #08080a 100%);
+  --topbar-bg: rgba(15, 14, 11, 0.8);
+
+  /* as variáveis --color-* do Hub e das Notícias passam a seguir as mesmas */
+  --color-bg-body: var(--bg-base);
+  --color-bg-header: #14130e;
+  --color-bg-card: var(--bg-elevated);
+  --color-bg-input: var(--bg-input);
+  --color-primary: var(--accent);
+  --color-primary-glow: rgba(245, 158, 11, 0.25);
+  --color-heading: var(--accent-strong);
+  --color-text-main: var(--text-soft);
+  --color-text-muted: var(--muted);
+  --color-text-subtle: #78716c;
+}
+
+/* fundo da página (o CSS do Hub fixava um gradiente azulado) */
+html[data-theme='dark'] body {
+  background: var(--page-gradient);
+  background-attachment: fixed;
+}
+
+/* azul fixo que sobrava no App.css */
+html[data-theme='dark'] .topbar .avatar-button {
+  border-color: var(--accent);
+}
+
+html[data-theme='dark'] .topbar .avatar-button.active {
+  box-shadow: 0 0 12px rgba(245, 158, 11, 0.5);
+}
+
+html[data-theme='dark'] .primary-btn {
+  background: linear-gradient(135deg, var(--accent-strong), var(--accent));
+  color: #1a1304;
+  box-shadow: 0 10px 24px rgba(245, 158, 11, 0.25);
+}
+
+/* modais e popups: mesma superfície dos cards */
+html[data-theme='dark'] .modal-content,
+html[data-theme='dark'] .notif-popup,
+html[data-theme='dark'] .membros-popup,
+html[data-theme='dark'] .bee-news-card {
+  background: var(--bg-elevated);
+}
+
+html[data-theme='dark'] .notif-popup,
+html[data-theme='dark'] .membros-popup {
+  border-color: var(--accent-border);
+}
+
+/* áreas "dentro" de outras: um tom mais escuro */
+html[data-theme='dark'] .notif-header,
+html[data-theme='dark'] .membros-header,
+html[data-theme='dark'] .comment-form,
+html[data-theme='dark'] .project-chat-form,
+html[data-theme='dark'] .detalhes-section {
+  background: #14130e;
+}
+
+html[data-theme='dark'] .options-dropdown {
+  background: var(--bg-soft);
+  border-color: var(--accent-border);
+}
+
+html[data-theme='dark'] .widget-banner {
+  background: linear-gradient(135deg, var(--bg-soft), #14130e);
+}
+
+/* dourado único nos botões e avisos (antes #ffb700 e #ffd000) */
+html[data-theme='dark'] .btn-apply:hover,
+html[data-theme='dark'] .btn-create-project:hover,
+html[data-theme='dark'] .btn-publish:hover,
+html[data-theme='dark'] .notif-actions .aprovar:hover {
+  background-color: var(--accent-strong);
+  background: var(--accent-strong);
+}
+
+html[data-theme='dark'] .notif-actions .aprovar,
+html[data-theme='dark'] .notif-badge,
+html[data-theme='dark'] .membro-selo {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+html[data-theme='dark'] .notif-link {
+  color: var(--accent-strong);
+}
