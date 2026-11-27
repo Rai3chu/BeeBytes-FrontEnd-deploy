@@ -6,7 +6,7 @@ import Avatar from '../components/Avatar';
 import { urlImagem } from '../services/api';
 import SeloFixado from '../components/SeloFixado';
 
-const API_BASE = 'http://localhost:8080';          
+const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8080'; 
 const POSTS_URL = `${API_BASE}/api/postagens`;
 const NOTICIAS_URL = `${API_BASE}/api/noticias`;
 const comentariosUrl = (id) => `${API_BASE}/postagens/${id}/comentarios`; 

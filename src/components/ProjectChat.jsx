@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 
-const API_BASE = 'http://localhost:8080';   // ajuste à URL do seu back-end
+const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8080';
 const INTERVALO_MS = 5000;                  // verifica mensagens novas a cada 5 s
 
 const headers = () => {

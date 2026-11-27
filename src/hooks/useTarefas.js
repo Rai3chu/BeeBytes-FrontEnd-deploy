@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-const API_BASE = 'http://localhost:8080';   // ajuste à URL do seu back-end
+const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8080';
 // false = tarefas só em memória (útil para testar o front sem o back-end)
 const USAR_API = true;
 

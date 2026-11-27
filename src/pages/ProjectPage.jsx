@@ -10,7 +10,7 @@ import FeedbackPanel from '../components/FeedbackPanel';
 import { urlImagem } from '../services/api';
 import './ProjectPage.css';
 
-const API_BASE = 'http://localhost:8080'; // mesmo valor usado no useTarefas
+const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8080';
 
 const lerUsuario = () => {
   try {

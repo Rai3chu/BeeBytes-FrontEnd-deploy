@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@700;800&display=swap');
 /* LAYOUT GERAL EM DUAS COLUNAS */
 .news-layout-grid {
   display: grid;
@@ -636,7 +637,6 @@
   font-size: 0.85rem;
 }
 
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@700;800&display=swap');
 
 .bee-news-list {
   display: flex;
