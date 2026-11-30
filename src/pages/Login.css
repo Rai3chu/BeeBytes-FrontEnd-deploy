@@ -111,6 +111,53 @@
     pointer-events: none;
 }
 
+/* ===== Botão de visualizar senha ===== */
+
+.input-wrap.has-toggle input {
+    padding-right: 52px;
+}
+
+.toggle-password {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    cursor: pointer;
+}
+
+.toggle-password:hover {
+    background: rgba(255, 209, 102, .1);
+}
+
+.toggle-password:focus-visible {
+    outline: 3px solid rgba(255, 209, 102, .7);
+    outline-offset: 2px;
+}
+
+/* sobrescreve ".input-wrap svg", que posiciona todo svg à esquerda */
+.input-wrap .toggle-password svg {
+    position: static;
+    transform: none;
+    width: 19px;
+    height: 19px;
+    fill: none;
+    stroke: #ffd166;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    pointer-events: none;
+}
+
+/* ===== Botões ===== */
+
 .btn-login,
 .btn-github,
 .btn-google,
@@ -202,7 +249,7 @@
 }
 
 .btn-github svg {
-    fill: #f1f3fa; 
+    fill: #f1f3fa;
 }
 
 .btn-google:disabled {
@@ -232,6 +279,8 @@
     outline: 3px solid rgba(255, 209, 102, .7);
     outline-offset: 3px;
 }
+
+/* ===== Painel das abelhas ===== */
 
 .bee-panel {
     container-type: inline-size;
