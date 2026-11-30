@@ -14,20 +14,21 @@ export default function LoginForm({
     onPasswordFocus,
     onEmailBlur,
     onPasswordBlur,
-    onPasswordValidityChange, 
+    onPasswordValidityChange,
 }) {
     const [email, setEmail] = useState("");
     const [senha, setSenha] = useState("");
     const [nome, setNome] = useState("");
-    const passwordFieldRef = useRef(null); 
+    const [showPassword, setShowPassword] = useState(false); // NOVO: visualizar senha
+    const passwordFieldRef = useRef(null);
 
     function submit(event) {
         event.preventDefault();
         onSubmit({ nome: nome.trim(), email: email.trim(), senha });
     }
 
-        return (
-        <div className="login-form-panel" style={{ position: "relative" }}> {/* NOVO: position relative */}
+    return (
+        <div className="login-form-panel" style={{ position: "relative" }}>
             <div className="brand" aria-label="BeeBytes">
                 <svg className="brand-mark" viewBox="0 0 52 52" aria-hidden="true">
                     <path d="M26 2 47 14v24L26 50 5 38V14Z" fill="#ffd166" />
@@ -69,12 +70,12 @@ export default function LoginForm({
                     </div>
                 </div>
 
-                <div className="field" ref={passwordFieldRef}> {/* NOVO: ref */}
+                <div className="field" ref={passwordFieldRef}>
                     <label htmlFor="password">Senha</label>
-                    <div className="input-wrap">
+                    <div className="input-wrap has-toggle">
                         <input
                             id="password"
-                            type="password"
+                            type={showPassword ? "text" : "password"}
                             value={senha}
                             onChange={(e) => setSenha(e.target.value)}
                             onFocus={onPasswordFocus}
@@ -83,8 +84,32 @@ export default function LoginForm({
                             autoComplete={registering ? "new-password" : "current-password"}
                         />
                         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+
+                        {/* NOVO: botão de visualizar senha.
+                            onMouseDown/preventDefault evita que o input perca o foco ao clicar
+                            (o foco controla os olhos das abelhas). */}
+                        <button
+                            type="button"
+                            className="toggle-password"
+                            onClick={() => setShowPassword((value) => !value)}
+                            onMouseDown={(e) => e.preventDefault()}
+                            aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
+                            aria-pressed={showPassword}
+                        >
+                            {showPassword ? (
+                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M3 3l18 18" />
+                                    <path d="M10.6 5.1A10.9 10.9 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.2M6.6 6.6A17.4 17.4 0 0 0 2 12s3.5 7 10 7a10.8 10.8 0 0 0 4.4-.9" />
+                                    <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
+                                </svg>
+                            ) : (
+                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
+                                    <circle cx="12" cy="12" r="3" />
+                                </svg>
+                            )}
+                        </button>
                     </div>
-                    {/* NOVO: o PasswordStrength saiu daqui */}
                 </div>
 
                 <button className="btn-login" type="submit" disabled={loading}>
@@ -120,7 +145,7 @@ export default function LoginForm({
                 </button>
             </form>
 
-            {/* NOVO: card de força da senha, fora do <form> */}
+            {/* Card de força da senha, fora do <form> */}
             {registering && (
                 <PasswordStrength
                     password={senha}
