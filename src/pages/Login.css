@@ -547,3 +547,61 @@
         font-size: 36px;
     }
 }
+
+.input-wrap.no-icon input {
+    padding-left: 16px;
+}
+
+/* ===== Esqueci minha senha ===== */
+
+.login-form .forgot-row {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 2px;
+}
+
+.login-form .forgot-link {
+    position: relative;
+    color: #8e97b3;
+    font-family: "Inter", sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    padding: 2px 0;
+    transition: color .18s ease;
+}
+
+.login-form .forgot-link::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    height: 1px;
+    background: #ffd166;
+    transform: scaleX(0);
+    transform-origin: right;
+    transition: transform .2s ease;
+}
+
+.login-form .forgot-link:hover,
+.login-form .forgot-link:focus-visible {
+    color: #ffd166;
+}
+
+.login-form .forgot-link:hover::after,
+.login-form .forgot-link:focus-visible::after {
+    transform: scaleX(1);
+    transform-origin: left;
+}
+
+.login-form .forgot-link:focus-visible {
+    outline: 3px solid rgba(255, 209, 102, .7);
+    outline-offset: 4px;
+    border-radius: 4px;
+}
+
+/* Campos sem ícone (página ForgotPassword) */
+.input-wrap.no-icon input {
+    padding-left: 16px;
+}

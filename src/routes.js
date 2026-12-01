@@ -1,6 +1,7 @@
 export const ROUTES = {
   login: "/login",
   cadastro: "/cadastro",
+  forgotPassword: "/esqueci-senha",
   news: "/noticias",
   settings: "/configuracoes",
   profile: "/perfil",

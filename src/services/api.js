@@ -149,6 +149,13 @@ export async function validarSenha(senha, nome, email, signal) {
     });
 }
 
+export async function redefinirSenha(email, nome, novaSenha) {
+    return request("/auth/redefinir-senha", {
+        method: "POST",
+        body: { email, nome, novaSenha },
+    });
+}
+
 // ==================== PROJETOS ====================
 
 export async function fetchProjetos(page = 0, size = 10) {

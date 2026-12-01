@@ -70,7 +70,7 @@ export default function LoginForm({
                     </div>
                 </div>
 
-                <div className="field" ref={passwordFieldRef}>
+                                <div className="field" ref={passwordFieldRef}>
                     <label htmlFor="password">Senha</label>
                     <div className="input-wrap has-toggle">
                         <input
@@ -85,9 +85,6 @@ export default function LoginForm({
                         />
                         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
 
-                        {/* NOVO: botão de visualizar senha.
-                            onMouseDown/preventDefault evita que o input perca o foco ao clicar
-                            (o foco controla os olhos das abelhas). */}
                         <button
                             type="button"
                             className="toggle-password"
@@ -110,8 +107,13 @@ export default function LoginForm({
                             )}
                         </button>
                     </div>
-                </div>
 
+                    {!registering && (
+                        <div className="forgot-row">
+                            <a href={ROUTES.forgotPassword} className="forgot-link">Esqueci minha senha</a>
+                        </div>
+                    )}
+                </div>
                 <button className="btn-login" type="submit" disabled={loading}>
                     {loading ? (registering ? "Criando…" : "Entrando…") : (registering ? "Criar conta" : "Entrar")}
                 </button>
