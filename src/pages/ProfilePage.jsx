@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Avatar from '../components/Avatar';
 import ProjectCard from '../components/ProjectCard';
 import Selo from '../components/Selo';
+import SeloAdmin from '../components/SeloAdmin';
+import NomeUsuario from '../components/NomeUsuario';
 import { ORDEM_TIPOS, tituloSelo } from '../tutorials/selos';
 import './ProfilePage.css';
 import {
@@ -65,6 +67,7 @@ const paraPerfil = (data) => ({
   fotoPerfil: data?.fotoPerfil ?? '',
   linkGithub: data?.linkGithub ?? '',
   tipoUsuario: data?.tipoUsuario ?? '',
+  admin: !!data?.admin,
 });
 
 export default function ProfilePage({ userId = null, onVoltar }) {
@@ -170,13 +173,14 @@ export default function ProfilePage({ userId = null, onVoltar }) {
   }, [targetId]);
 
   // carrega os selos (separado: sem selos, o perfil continua funcionando)
+  // o selo exclusivo do ADM é tratado à parte (perfil.admin), então fica fora desta lista
   useEffect(() => {
     if (targetId == null) return;
     let cancelado = false;
 
     listarSelosDoUsuario(targetId)
       .then((lista) => {
-        if (!cancelado) setSelos(Array.isArray(lista) ? lista : []);
+        if (!cancelado) setSelos(Array.isArray(lista) ? lista.filter((s) => !s.exclusivo) : []);
       })
       .catch(() => {
         if (!cancelado) setSelos([]);
@@ -359,11 +363,15 @@ export default function ProfilePage({ userId = null, onVoltar }) {
 
         <div className="profile-meta">
           <div className="profile-name-row">
-            <h2>{perfil.nome || 'Usuário'}</h2>
-            {seloFixado && (
-              <span title={tituloSelo(seloFixado.tipo, seloFixado.stack)}>
-                <Selo tipo={seloFixado.tipo} stack={seloFixado.stack} conquistado tamanho={44} />
-              </span>
+            <h2><NomeUsuario nome={perfil.nome || 'Usuário'} admin={perfil.admin} /></h2>
+            {perfil.admin ? (
+              <SeloAdmin tamanho={44} />
+            ) : (
+              seloFixado && (
+                <span title={tituloSelo(seloFixado.tipo, seloFixado.stack)}>
+                  <Selo tipo={seloFixado.tipo} stack={seloFixado.stack} conquistado tamanho={44} />
+                </span>
+              )
             )}
           </div>
           {isOwner && perfil.email && <p>{perfil.email}</p>}
@@ -467,7 +475,7 @@ export default function ProfilePage({ userId = null, onVoltar }) {
                 </div>
               </div>
 
-              {selos.length > 0 && (
+              {selos.length > 0 && !perfil.admin && (
                 <div className="field" style={{ gridColumn: '1 / -1' }}>
                   <label>Selo em destaque</label>
                   <div className="selo-opcoes">

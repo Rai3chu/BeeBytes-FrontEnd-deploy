@@ -268,31 +268,8 @@ select {
     margin-top: 1rem;
 }
 
-
-@media (max-width: 768px) {
-    .topbar {
-        padding: 1rem 1rem;
-    }
-
-    .topbar nav {
-        width: calc(100% - 2rem);
-        padding: 0.75rem 1.25rem;
-    }
-
-    .nav-panel {
-        padding: 0 0.8rem 2rem;
-    }
-}
-
 .app-content {
     padding-top: calc(var(--topbar-top) + var(--topbar-height) + var(--topbar-gap));
-}
-
-@media (max-width: 768px) {
-    :root {
-        --topbar-height: 68px;
-        --topbar-gap: 1.5rem;
-    }
 }
 
 /* avatar ativo (página de perfil) */
@@ -507,4 +484,78 @@ select {
     font-size: 0.9rem;
     font-weight: 600;
 }
-    
+
+
+/* ===========================
+   TOPBAR RESPONSIVA (MOBILE)
+   Fica no fim do arquivo para sobrescrever as regras acima
+   =========================== */
+@media (max-width: 768px) {
+    :root {
+        --topbar-top: 12px;
+        --topbar-height: 112px; /* logo + menu em 2 linhas */
+        --topbar-gap: 1.25rem;
+    }
+
+    .nav-panel {
+        padding: 0 0.8rem 2rem;
+    }
+
+    .topbar {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.5rem;
+        width: calc(100% - 1.5rem);
+        padding: 0.7rem 0.9rem;
+        border-radius: 18px;
+    }
+
+    .logo-hub h1 {
+        font-size: 1.25rem;
+    }
+
+    .topbar nav {
+        width: 100%;
+        flex-wrap: wrap;            /* quebra linha em vez de estourar */
+        justify-content: space-between;
+        gap: 0.4rem 0.75rem;
+        padding: 0;
+    }
+
+    .topbar nav button {
+        white-space: nowrap;
+        font-size: 0.85rem;
+    }
+
+    .topbar .avatar-button {
+        width: 36px;
+        height: 36px;
+    }
+
+    /* popup do sino ocupa a largura da topbar */
+    .notif-wrapper {
+        position: static;
+    }
+
+    .notif-popup {
+        top: calc(100% + 8px);
+        left: 0;
+        right: 0;
+        width: auto;
+        max-height: 60vh;
+    }
+}
+
+@media (max-width: 380px) {
+    :root {
+        --topbar-height: 124px;
+    }
+
+    .topbar nav {
+        gap: 0.35rem 0.5rem;
+    }
+
+    .topbar nav button {
+        font-size: 0.8rem;
+    }
+}

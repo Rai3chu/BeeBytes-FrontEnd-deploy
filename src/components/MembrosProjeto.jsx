@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Avatar from './Avatar';
+import NomeUsuario from './NomeUsuario';
+import SeloAdmin from './SeloAdmin';
 import { urlImagem } from '../services/api';
 
 // Ajuste aqui se a rota do perfil for diferente
 const ROTA_PERFIL = (id) => `/perfil/${id}`;
 
-// membros: [{ id, nome, fotoPerfil, lider }] vindos de GET /api/projetos/{id}/membros
+// membros: [{ id, nome, fotoPerfil, lider, admin }] vindos de GET /api/projetos/{id}/membros
 export default function MembrosProjeto({ membros = [] }) {
   const [aberto, setAberto] = useState(false);
   const wrapperRef = useRef(null);
@@ -73,7 +75,8 @@ export default function MembrosProjeto({ membros = [] }) {
                       nome={m.nome}
                       className="membro-avatar"
                     />
-                    <span className="membro-nome">{m.nome}</span>
+                    <span className="membro-nome"><NomeUsuario nome={m.nome} admin={m.admin} /></span>
+                    {m.admin && <SeloAdmin tamanho={18} />}
                     {m.lider && <span className="membro-selo">Líder</span>}
                   </button>
                 </li>

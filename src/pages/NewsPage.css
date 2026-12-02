@@ -751,3 +751,53 @@
     transform: translateY(0);
   }
 }
+
+/* ---------- Nome e avatar do autor clicáveis ---------- */
+.author-link {
+  background: none;
+  border: none;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.author-link:disabled {
+  cursor: default;
+}
+
+.author-link.avatar-btn {
+  display: flex;
+  border-radius: 50%;
+}
+
+.author-link.name-btn {
+  color: var(--color-heading);
+  font-weight: inherit;
+}
+
+.author-link.name-btn:hover:not(:disabled) {
+  color: var(--color-primary);
+  text-decoration: underline;
+}
+
+.author-link:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+/* ---------- Cabeçalho do card de notícia ---------- */
+.bee-news-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  margin-bottom: 1.1rem;
+}
+
+.bee-news-card .bee-news-meta {
+  margin-bottom: 0.75rem;
+}

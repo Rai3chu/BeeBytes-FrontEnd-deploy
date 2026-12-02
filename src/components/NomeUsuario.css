@@ -1,0 +1,35 @@
+:root {
+  --nome-admin-1: #d97706;
+  --nome-admin-2: #f5b82e;
+  --nome-admin-3: #fde68a;
+}
+
+.nome-admin,
+h1 .nome-admin,
+h2 .nome-admin,
+h3 .nome-admin,
+h4 .nome-admin,
+button .nome-admin {
+  font-weight: 700;
+  background-image: linear-gradient(90deg,
+    var(--nome-admin-1), var(--nome-admin-2), var(--nome-admin-3), var(--nome-admin-2), var(--nome-admin-1));
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  animation: nome-admin-brilho 8s linear infinite;
+}
+
+@keyframes nome-admin-brilho {
+  to { background-position: -200% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nome-admin,
+  h1 .nome-admin,
+  h2 .nome-admin,
+  h3 .nome-admin,
+  h4 .nome-admin,
+  button .nome-admin { animation: none; }
+}

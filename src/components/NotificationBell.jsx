@@ -80,8 +80,13 @@ export default function NotificationBell({ onAbrirPerfil }) {
   const [carregando, setCarregando] = useState(false);
   const [erro, setErro] = useState('');
   const wrapperRef = useRef(null);
+  const ultimaCarga = useRef(0);
+  const emAndamento = useRef(false);
 
-  const carregar = useCallback(async () => {
+  const carregar = useCallback(async ({ force = false } = {}) => {
+    if (emAndamento.current) return;                                  // evita chamadas simultâneas (StrictMode, cliques)
+    if (!force && Date.now() - ultimaCarga.current < 30000) return;   // usa o cache de 30 s
+    emAndamento.current = true;
     try {
       setCarregando(true);
       setErro('');
@@ -95,14 +100,23 @@ export default function NotificationBell({ onAbrirPerfil }) {
     } catch (e) {
       setErro(e.message || 'Não foi possível carregar as notificações.');
     } finally {
+      ultimaCarga.current = Date.now();
+      emAndamento.current = false;
       setCarregando(false);
     }
   }, []);
 
   useEffect(() => {
-    carregar();
-    const timer = setInterval(carregar, 60000);
-    return () => clearInterval(timer);
+    carregar({ force: true });
+    const timer = setInterval(() => {
+      if (!document.hidden) carregar({ force: true });                // não faz polling com a aba escondida
+    }, 60000);
+    const aoVoltar = () => { if (!document.hidden) carregar(); };     // ao voltar para a aba, respeita o cache
+    document.addEventListener('visibilitychange', aoVoltar);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', aoVoltar);
+    };
   }, [carregar]);
 
   useEffect(() => {
@@ -120,7 +134,7 @@ export default function NotificationBell({ onAbrirPerfil }) {
   }, [aberto]);
 
   const alternar = () => {
-    if (!aberto) carregar();
+    if (!aberto) carregar();   // respeita o cache de 30 s ao abrir o sino
     setAberto((v) => !v);
   };
 
@@ -158,7 +172,7 @@ export default function NotificationBell({ onAbrirPerfil }) {
       return (<>🎉 <strong>{a.titulo}</strong> foi concluído. Avalie sua equipe
         ({a.pendentes} pendente{a.pendentes > 1 ? 's' : ''}).</>);
     if (a.tipo === 'feedback')
-    return (<>⭐ Você recebeu um feedback em <strong>{a.titulo}</strong>.</>);
+      return (<>⭐ Você recebeu um feedback em <strong>{a.titulo}</strong>.</>);
     return (<>✅ <strong>{a.titulo}</strong> foi concluído. O líder está avaliando a equipe.</>);
   };
   const rotuloBotao = (a) =>
