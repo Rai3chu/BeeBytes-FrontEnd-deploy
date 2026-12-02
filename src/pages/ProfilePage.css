@@ -227,6 +227,67 @@
   font-size: 0.92rem;
 }
 
+/* ---------- Links sociais ---------- */
+
+.profile-social-links {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+/* ---------- Tags coloridas ---------- */
+
+.profile-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0.28rem 0.65rem;
+  border: 1px solid var(--tag-color);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--tag-color);
+  font-size: 0.78rem;
+  line-height: 1;
+  font-weight: 700;
+}
+
+/* ---------- Seletor de linguagens ---------- */
+
+.profile-language-help {
+  margin: -0.25rem 0 0.25rem;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.profile-language-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.profile-language-option {
+  min-height: 38px;
+  padding: 0.5rem 0.85rem;
+  border: 1px solid var(--tag-color);
+  border-radius: 999px;
+  background: var(--tag-bg);
+  color: var(--tag-color);
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.15s ease, filter 0.15s ease, box-shadow 0.15s ease;
+}
+
+.profile-language-option:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.08);
+}
+
+.profile-language-option.selecionada {
+  box-shadow: 0 0 0 3px var(--tag-bg);
+  filter: brightness(1.05);
+}
+
 /* ---------- Responsivo ---------- */
 
 @media (max-width: 640px) {
@@ -250,6 +311,14 @@
   }
 
   .profile-projects .projects-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .profile-name-row {
+    justify-content: center;
+  }
+
+  .profile-education-form {
     grid-template-columns: 1fr;
   }
 }
@@ -329,4 +398,139 @@
 .profile-page .profile-name-row > span {
   display: inline-flex;
   flex-shrink: 0;
+}
+
+/* Título profissional no cabeçalho */
+.profile-page .profile-headline {
+  color: var(--accent-strong);
+  font-weight: 700;
+  font-size: 1rem !important;
+}
+
+.profile-name-row {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+/* Linguagens */
+.profile-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+
+.profile-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0.28rem 0.65rem;
+  border: 1px solid var(--tag-color);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--tag-color);
+  font-size: 0.78rem;
+  line-height: 1;
+  font-weight: 700;
+}
+
+/* Formação acadêmica */
+.profile-education-list {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.profile-education-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.9rem 1rem;
+  border-left: 3px solid var(--accent);
+  border-radius: 8px;
+  background: var(--bg-soft, var(--bg-elevated));
+}
+
+.profile-education-item strong {
+  color: var(--text);
+}
+
+.profile-education-item span,
+.profile-education-item small {
+  color: var(--muted);
+}
+
+.profile-education-editor {
+  gap: 0.75rem;
+}
+
+.profile-education-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(180px, 1fr));
+  gap: 0.75rem;
+  padding: 0.9rem;
+  border: 1px solid var(--accent-border);
+  border-radius: 14px;
+}
+
+.profile-remove-education {
+  justify-self: start;
+}
+
+/* Publicações da comunidade */
+.profile-post-list {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.profile-post-card {
+  padding: 1rem 1.15rem;
+  border: 1px solid var(--accent-border);
+  border-radius: 14px;
+  background: var(--bg-elevated);
+}
+
+.profile-post-card time {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.profile-post-card p {
+  margin: 0.45rem 0 0;
+  color: var(--text-soft);
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.profile-community-link {
+  justify-self: start;
+  color: var(--accent-strong);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.profile-community-link:hover {
+  text-decoration: underline;
+}
+
+/* ---------- Espaçamento das linguagens na seção Sobre ---------- */
+
+.profile-about-languages {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--accent-border);
+}
+
+.profile-about-languages h4 {
+  margin: 0 0 0.65rem;
+  color: var(--text);
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.profile-about-empty-language {
+  margin: 0;
+  font-size: 0.92rem;
 }
