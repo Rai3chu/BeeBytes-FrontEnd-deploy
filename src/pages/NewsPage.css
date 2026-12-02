@@ -752,52 +752,133 @@
   }
 }
 
-/* ---------- Nome e avatar do autor clicáveis ---------- */
-.author-link {
-  background: none;
+.image-picker { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; margin: 10px 0; }
+
+.btn-attach {
+  background: transparent;
+  border: 1px dashed currentColor;
+  border-radius: 8px;
+  padding: 6px 14px;
+  font-size: 0.85rem;
+  cursor: pointer;
+  opacity: 0.85;
+}
+.btn-attach:hover:not(:disabled) { opacity: 1; }
+.btn-attach:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.image-preview { position: relative; max-width: 100%; }
+.image-preview img {
+  display: block;
+  max-width: 100%;
+  max-height: 260px;
+  border-radius: 10px;
+  object-fit: cover;
+}
+.image-remove {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 28px;
+  height: 28px;
   border: none;
-  padding: 0;
-  margin: 0;
-  font: inherit;
-  color: inherit;
-  text-align: left;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.65);
+  color: #fff;
+  font-size: 1.1rem;
+  line-height: 1;
   cursor: pointer;
 }
 
-.author-link:disabled {
-  cursor: default;
+.post-image,
+.news-image {
+  display: block;
+  width: 100%;
+  max-height: 480px;
+  object-fit: cover;
+  border-radius: 10px;
+  margin: 10px 0;
 }
 
-.author-link.avatar-btn {
+/* ---------- Seletor de Imagem ---------- */
+.image-picker {
   display: flex;
-  border-radius: 50%;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
 }
 
-.author-link.name-btn {
-  color: var(--color-heading);
-  font-weight: inherit;
-}
-
-.author-link.name-btn:hover:not(:disabled) {
+/* Botão de adicionar / trocar imagem */
+.btn-attach {
+  background: rgba(255, 183, 0, 0.08);
+  border: 1px dashed rgba(255, 183, 0, 0.4);
   color: var(--color-primary);
-  text-decoration: underline;
+  padding: 0.6rem 1rem;
+  border-radius: 10px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  transition: all 0.2s ease;
+  width: fit-content;
 }
 
-.author-link:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 3px;
-  border-radius: 6px;
+.btn-attach:hover:not(:disabled) {
+  background: rgba(255, 183, 0, 0.15);
+  border-color: var(--color-primary);
+  transform: translateY(-1px);
 }
 
-/* ---------- Cabeçalho do card de notícia ---------- */
-.bee-news-header {
+.btn-attach:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Área de pré-visualização da imagem */
+.image-preview {
+  position: relative;
+  width: 100%;
+  max-height: 250px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: #000;
   display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 1rem;
-  margin-bottom: 1.1rem;
+  align-items: center;
+  justify-content: center;
 }
 
-.bee-news-card .bee-news-meta {
-  margin-bottom: 0.75rem;
+.image-preview img {
+  width: 100%;
+  max-height: 250px;
+  object-fit: cover;
+  display: block;
+}
+
+/* Botão de remover a imagem (X) */
+.image-remove {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  background: rgba(0, 0, 0, 0.75);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  font-size: 1.2rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.2s;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+}
+
+.image-remove:hover {
+  background: #ef4444; /* Vermelho para indicar exclusão */
+  border-color: #ef4444;
+  transform: scale(1.05);
 }
