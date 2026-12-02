@@ -46,9 +46,7 @@ const formatarTempo = (iso) => {
   return `Há ${Math.floor(horas / 24)} d`;
 };
 
-
 const resolverFoto = (foto) => (foto ? urlImagem(foto) : null);
-
 
 const lerUsuarioLogado = () => {
   try {
@@ -66,12 +64,11 @@ const lerUsuarioLogado = () => {
   }
 };
 
-
 const fotoDoAutor = (item, usuario) =>
   item.avatar || (usuario.nome && item.author === usuario.nome ? usuario.foto : null);
 
 const normalizarPost = (p) => {
-  // O seu JSON traz o autor como um objeto aninhado: "autor": { "nome": "...", "fotoUrl": "..." }
+  // O JSON traz o autor como um objeto aninhado: "autor": { "nome": "...", "fotoUrl": "..." }
   const autorObj = p.autor || {};
 
   return {
@@ -82,7 +79,6 @@ const normalizarPost = (p) => {
     idAutor: autorObj.id ?? autorObj.idUsuario ?? p.idAutor ?? null,
     createdAt: p.dataCriacao,
     content: p.conteudo,
-
 
     likes: typeof p.curtidas === 'number' ? p.curtidas : 0,
 
@@ -104,10 +100,14 @@ const normalizarNoticia = (n) => ({
   imagemUrl: n.imagemUrl || null,
 });
 
+// Normaliza o cargo para texto simples em maiúsculas.
+// Aceita número (1, 2), string ("NOTICIARIO", "ADMIN") ou objeto ({ id, nome, ... }).
 const cargoDoUsuario = (cargo) => {
-  if (!cargo) return '';
+  if (cargo === null || cargo === undefined || cargo === '') return '';
   if (typeof cargo === 'object') {
-    cargo = cargo.nome ?? cargo.tipo ?? cargo.descricao ?? cargo.name ?? '';
+    cargo =
+      cargo.id ?? cargo.codigo ??
+      cargo.nome ?? cargo.tipo ?? cargo.descricao ?? cargo.name ?? '';
   }
   return String(cargo)
     .normalize('NFD')
@@ -115,6 +115,19 @@ const cargoDoUsuario = (cargo) => {
     .trim()
     .toUpperCase();
 };
+
+// 1 = Noticiário, 2 = Admin (também aceita os nomes equivalentes)
+const CARGOS_QUE_PUBLICAM_NOTICIAS = [
+  '1',
+  '2',
+  'NOTICIARIO',
+  'NOTICIAR',
+  'JORNALISTA',
+  'ADMIN',
+  'ADMINISTRADOR',
+  'ROLE_NOTICIARIO',
+  'ROLE_ADMIN',
+];
 
 const normalizarComentario = (c) => {
   const autor = c.nomeAutor ?? c.autor ?? c.usuario ?? c.nomeUsuario;
@@ -208,7 +221,6 @@ function ComentariosModal({ post, usuario, onFechar, onCriado }) {
       .catch(() => setLista([]))
       .finally(() => setCarregando(false));
   }, [post.id]);
-
 
   useEffect(() => {
     const aoTeclar = (e) => e.key === 'Escape' && onFechar();
@@ -332,20 +344,19 @@ export default function NewsPage({ onAbrirPerfil }) {
       });
 
       if (!res.ok && res.status !== 404) {
-         throw new Error(`Erro do servidor: HTTP ${res.status}`);
+        throw new Error(`Erro do servidor: HTTP ${res.status}`);
       }
 
       // Remove do feed instantaneamente
       setPosts((atuais) => atuais.filter((p) => String(p.id) !== String(id)));
       setMenuAbertoId(null);
-
     } catch (erro) {
-      console.error("Erro ao deletar a postagem:", erro);
+      console.error('Erro ao deletar a postagem:', erro);
       alert('Houve um erro. Atualize a página e tente novamente.');
     }
   };
 
-    // Usuário logado: atualiza sozinho quando o AppShell ou o ProfilePage mudam o localStorage
+  // Usuário logado: atualiza sozinho quando o AppShell ou o ProfilePage mudam o localStorage
   const [usuario, setUsuario] = useState(lerUsuarioLogado);
   useEffect(() => {
     const atualizar = () => setUsuario(lerUsuarioLogado());
@@ -373,11 +384,9 @@ export default function NewsPage({ onAbrirPerfil }) {
   const [imagemNoticia, setImagemNoticia] = useState(null);
   const [publicandoNoticia, setPublicandoNoticia] = useState(false);
 
+  // Noticiário (1) e Admin (2) podem publicar notícias
   const cargoAtual = cargoDoUsuario(usuario.cargo);
-  const podePublicarNoticias =
-    cargoAtual === 'NOTICIARIO' ||
-    cargoAtual === 'NOTICIAR' ||
-    cargoAtual === 'JORNALISTA';
+  const podePublicarNoticias = CARGOS_QUE_PUBLICAM_NOTICIAS.includes(cargoAtual);
 
   const postComentarios = posts.find((p) => p.id === idComentarios);
 
@@ -527,7 +536,6 @@ export default function NewsPage({ onAbrirPerfil }) {
         {/* COLUNA ESQUERDA */}
         <aside className="news-sidebar-left">
           <ProfileWidget onAbrirPerfil={onAbrirPerfil} />
-
         </aside>
 
         {/* COLUNA DIREITA */}
@@ -544,7 +552,7 @@ export default function NewsPage({ onAbrirPerfil }) {
               className={`tab-btn ${activeTab === 'tech' ? 'active' : ''}`}
               onClick={() => setActiveTab('tech')}
             >
-Notícias
+              Notícias
             </button>
           </div>
 
@@ -591,7 +599,7 @@ Notícias
                           className="post-user-avatar"
                         />
                         <div>
-                            <h4 style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                          <h4 style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                             {post.author}
                             <SeloFixado
                               idUsuario={post.idAutor ?? (post.author === usuario.nome ? usuario.id : null)}
@@ -644,7 +652,6 @@ Notícias
                       />
                     )}
 
-                    {/* BOTÕES DE CURTIR E COMENTAR RESTAURADOS AQUI */}
                     <div className="post-actions">
                       <button
                         className={`action-btn ${post.likedByMe ? 'liked' : ''}`}
@@ -676,7 +683,7 @@ Notícias
                 <form className="create-news-card" onSubmit={handleCriarNoticia}>
                   <div className="create-news-heading">
                     <h3>Publicar notícia</h3>
-                    <span>Área exclusiva para contas de noticiário</span>
+                    <span>Área exclusiva para contas de noticiário e administradores</span>
                   </div>
 
                   <label htmlFor="titulo-noticia">Título</label>
