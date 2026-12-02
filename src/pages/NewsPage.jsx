@@ -439,6 +439,12 @@ export default function NewsPage({ onAbrirPerfil }) {
 
   const postComentarios = posts.find((p) => p.id === idComentarios);
 
+  // Abre o perfil do autor ao clicar no nome ou na foto (posts e notícias)
+  const abrirPerfilDe = (idUsuario) => {
+    if (idUsuario == null || !onAbrirPerfil) return;
+    onAbrirPerfil(idUsuario);
+  };
+
   const carregarPosts = async (p) => {
     setLoadingPosts(true);
     setPostsError('');
@@ -649,14 +655,31 @@ export default function NewsPage({ onAbrirPerfil }) {
                     <div className="post-header-container" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
 
                       <div className="post-header-info">
-                        <Avatar
-                          src={fotoDoAutor(post, usuario)}
-                          nome={post.author}
-                          className="post-user-avatar"
-                        />
+                        <button
+                          type="button"
+                          className="author-link author-link-avatar"
+                          onClick={() =>
+                            abrirPerfilDe(post.idAutor ?? (post.author === usuario.nome ? usuario.id : null))
+                          }
+                          aria-label={`Abrir perfil de ${post.author}`}
+                        >
+                          <Avatar
+                            src={fotoDoAutor(post, usuario)}
+                            nome={post.author}
+                            className="post-user-avatar"
+                          />
+                        </button>
                         <div>
                           <h4 style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                            {post.author}
+                            <button
+                              type="button"
+                              className="author-link author-link-name"
+                              onClick={() =>
+                                abrirPerfilDe(post.idAutor ?? (post.author === usuario.nome ? usuario.id : null))
+                              }
+                            >
+                              {post.author}
+                            </button>
                             <SeloFixado
                               idUsuario={post.idAutor ?? (post.author === usuario.nome ? usuario.id : null)}
                               tamanho={22}
@@ -806,14 +829,35 @@ export default function NewsPage({ onAbrirPerfil }) {
                         >
                           {/* PERFIL QUE PUBLICOU A NOTÍCIA */}
                           <div className="post-header-info">
-                            <Avatar
-                              src={fotoDoAutor(noticia, usuario)}
-                              nome={noticia.author || 'BeeBytes'}
-                              className="post-user-avatar"
-                            />
+                            <button
+                              type="button"
+                              className="author-link author-link-avatar"
+                              onClick={() =>
+                                abrirPerfilDe(
+                                  noticia.idCriador ?? (noticia.author === usuario.nome ? usuario.id : null)
+                                )
+                              }
+                              aria-label={`Abrir perfil de ${noticia.author || 'BeeBytes'}`}
+                            >
+                              <Avatar
+                                src={fotoDoAutor(noticia, usuario)}
+                                nome={noticia.author || 'BeeBytes'}
+                                className="post-user-avatar"
+                              />
+                            </button>
                             <div>
                               <h4 style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                                {noticia.author || 'BeeBytes'}
+                                <button
+                                  type="button"
+                                  className="author-link author-link-name"
+                                  onClick={() =>
+                                    abrirPerfilDe(
+                                      noticia.idCriador ?? (noticia.author === usuario.nome ? usuario.id : null)
+                                    )
+                                  }
+                                >
+                                  {noticia.author || 'BeeBytes'}
+                                </button>
                                 <SeloFixado
                                   idUsuario={
                                     noticia.idCriador ??
