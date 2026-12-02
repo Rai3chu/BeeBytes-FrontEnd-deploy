@@ -939,3 +939,9 @@
     max-height: 320px;
   }
 }
+
+.bee-news-card .bee-news-meta .bee-news-label {
+  color: #000000;     
+  background: rgba(255, 183, 0, 0.85);
+  font-size: 0.66rem;
+}
