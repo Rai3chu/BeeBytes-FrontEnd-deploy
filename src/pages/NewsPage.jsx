@@ -91,14 +91,27 @@ const normalizarPost = (p) => {
   };
 };
 
-const normalizarNoticia = (n) => ({
-  id: n.idNoticia ?? n.id,
-  titulo: n.titulo ?? '',
-  conteudo: n.conteudo ?? '',
-  dataPostagem: n.dataPostagem ?? n.dataCriacao ?? null,
-  idCriador: n.idCriador ?? null,
-  imagemUrl: n.imagemUrl || null,
-});
+const normalizarNoticia = (n) => {
+  // O criador pode vir como objeto aninhado ou como campos soltos
+  const criador = n.autor ?? n.criador ?? n.usuario ?? null;
+  const objCriador = typeof criador === 'object' && criador !== null ? criador : null;
+  const foto =
+    n.fotoCriador ?? n.fotoAutor ?? n.fotoPerfil ?? n.fotoUrl ??
+    objCriador?.fotoUrl ?? objCriador?.fotoPerfil ?? objCriador?.foto;
+
+  return {
+    id: n.idNoticia ?? n.id,
+    titulo: n.titulo ?? '',
+    conteudo: n.conteudo ?? '',
+    dataPostagem: n.dataPostagem ?? n.dataCriacao ?? null,
+    idCriador: n.idCriador ?? objCriador?.id ?? objCriador?.idUsuario ?? null,
+    author:
+      objCriador?.nome ?? n.nomeCriador ?? n.nomeAutor ??
+      (typeof criador === 'string' ? criador : null),
+    avatar: resolverFoto(foto),
+    imagemUrl: n.imagemUrl || null,
+  };
+};
 
 // Normaliza o cargo para texto simples em maiúsculas.
 // Aceita número (1, 2), string ("NOTICIARIO", "ADMIN") ou objeto ({ id, nome, ... }).
@@ -328,6 +341,33 @@ export default function NewsPage({ onAbrirPerfil }) {
   const [activeTab, setActiveTab] = useState('posts'); // 'posts' ou 'tech'
 
   const [menuAbertoId, setMenuAbertoId] = useState(null);
+  const [menuNoticiaId, setMenuNoticiaId] = useState(null);
+
+  const handleDeletarNoticia = async (id, e) => {
+    if (e) e.stopPropagation();
+
+    if (!window.confirm('Tem certeza que deseja deletar esta notícia?')) return;
+
+    try {
+      const res = await fetch(`${NOTICIAS_URL}/${id}`, {
+        method: 'DELETE',
+        headers: authHeaders(),
+      });
+
+      if (res.status === 403) {
+        throw new Error('Você não tem permissão para deletar esta notícia.');
+      }
+      if (!res.ok && res.status !== 404) {
+        throw new Error(`Erro do servidor: HTTP ${res.status}`);
+      }
+
+      setNoticias((atuais) => atuais.filter((n) => String(n.id) !== String(id)));
+      setMenuNoticiaId(null);
+    } catch (erro) {
+      console.error('Erro ao deletar a notícia:', erro);
+      alert(erro.message || 'Houve um erro. Atualize a página e tente novamente.');
+    }
+  };
 
   const handleDeletarPost = async (id, e) => {
     // Só chama o stopPropagation se o evento existir
@@ -387,6 +427,15 @@ export default function NewsPage({ onAbrirPerfil }) {
   // Noticiário (1) e Admin (2) podem publicar notícias
   const cargoAtual = cargoDoUsuario(usuario.cargo);
   const podePublicarNoticias = CARGOS_QUE_PUBLICAM_NOTICIAS.includes(cargoAtual);
+  const ehAdmin = ['2', 'ADMIN', 'ADMINISTRADOR', 'ROLE_ADMIN'].includes(cargoAtual);
+
+  // Quem criou a notícia (ou um admin) vê a opção de deletar.
+  // A autorização real continua sendo feita pelo backend.
+  const podeDeletarNoticia = (noticia) =>
+    ehAdmin ||
+    (podePublicarNoticias &&
+      ((noticia.idCriador != null && String(noticia.idCriador) === String(usuario.id)) ||
+        (noticia.author && noticia.author === usuario.nome)));
 
   const postComentarios = posts.find((p) => p.id === idComentarios);
 
@@ -490,7 +539,14 @@ export default function NewsPage({ onAbrirPerfil }) {
         throw new Error(`Não foi possível publicar a notícia (HTTP ${res.status}).`);
       }
 
-      const criada = normalizarNoticia(await res.json());
+      const dados = normalizarNoticia(await res.json());
+      // Se a resposta não trouxer o criador, usa o usuário logado
+      const criada = {
+        ...dados,
+        idCriador: dados.idCriador ?? usuario.id ?? null,
+        author: dados.author ?? usuario.nome ?? null,
+        avatar: dados.avatar ?? usuario.foto ?? null,
+      };
       setNoticias((atuais) => [criada, ...atuais]);
       setTituloNoticia('');
       setConteudoNoticia('');
@@ -744,12 +800,65 @@ export default function NewsPage({ onAbrirPerfil }) {
                   {noticias.length > 0 ? (
                     noticias.map((noticia) => (
                       <article className="bee-news-card" key={noticia.id}>
-                        <div className="bee-news-meta">
-                          <span className="bee-news-label">NOTÍCIA</span>
-                          {noticia.dataPostagem && (
-                            <span>{formatarTempo(noticia.dataPostagem)}</span>
+                        <div
+                          className="post-header-container"
+                          style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}
+                        >
+                          {/* PERFIL QUE PUBLICOU A NOTÍCIA */}
+                          <div className="post-header-info">
+                            <Avatar
+                              src={fotoDoAutor(noticia, usuario)}
+                              nome={noticia.author || 'BeeBytes'}
+                              className="post-user-avatar"
+                            />
+                            <div>
+                              <h4 style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                                {noticia.author || 'BeeBytes'}
+                                <SeloFixado
+                                  idUsuario={
+                                    noticia.idCriador ??
+                                    (noticia.author === usuario.nome ? usuario.id : null)
+                                  }
+                                  tamanho={22}
+                                />
+                              </h4>
+                              <span className="bee-news-meta">
+                                <span className="bee-news-label">NOTÍCIA</span>
+                                {noticia.dataPostagem && (
+                                  <span> • {formatarTempo(noticia.dataPostagem)}</span>
+                                )}
+                              </span>
+                            </div>
+                          </div>
+
+                          {/* MENU DE TRÊS PONTOS (DELETAR NOTÍCIA) */}
+                          {podeDeletarNoticia(noticia) && (
+                            <div className="post-options-menu" style={{ position: 'relative' }}>
+                              <button
+                                className="options-dots-btn"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setMenuNoticiaId(menuNoticiaId === noticia.id ? null : noticia.id);
+                                }}
+                                title="Opções"
+                              >
+                                &#8942;
+                              </button>
+
+                              {menuNoticiaId === noticia.id && (
+                                <div className="options-dropdown">
+                                  <button
+                                    className="delete-post-btn"
+                                    onClick={(e) => handleDeletarNoticia(noticia.id, e)}
+                                  >
+                                    Deletar notícia
+                                  </button>
+                                </div>
+                              )}
+                            </div>
                           )}
                         </div>
+
                         <h2 className="bee-news-title">{noticia.titulo}</h2>
                         {noticia.imagemUrl && (
                           <img
