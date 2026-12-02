@@ -1,13 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { useNavigate } from 'react-router-dom';
 import './NewsPage.css';
 import ProfileWidget from '../components/ProfileWidget';
 import Avatar from '../components/Avatar';
-import NomeUsuario from '../components/NomeUsuario';
-import { urlImagem, getUsuarioById } from '../services/api';
+import { urlImagem } from '../services/api';
 import SeloFixado from '../components/SeloFixado';
-import { ROUTES } from '../routes';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8080';
 const POSTS_URL = `${API_BASE}/api/postagens`;
@@ -23,6 +20,22 @@ const authHeaders = () => {
   };
 };
 
+// Para FormData: NÃO definir Content-Type, o navegador faz isso sozinho
+// (multipart/form-data com o boundary correto)
+const authHeadersMultipart = () => {
+  const token = localStorage.getItem('token');
+  return token ? { Authorization: `Bearer ${token}` } : {};
+};
+
+const TIPOS_IMAGEM = ['image/jpeg', 'image/png'];
+const TAMANHO_MAX_IMAGEM = 5 * 1024 * 1024; // 5 MB, igual ao limite do back
+
+const validarImagem = (arquivo) => {
+  if (!TIPOS_IMAGEM.includes(arquivo.type)) return 'Envie uma imagem JPG ou PNG.';
+  if (arquivo.size > TAMANHO_MAX_IMAGEM) return 'A imagem deve ter no máximo 5 MB.';
+  return null;
+};
+
 const formatarTempo = (iso) => {
   if (!iso) return '';
   const minutos = Math.floor((Date.now() - new Date(iso).getTime()) / 60000);
@@ -33,7 +46,9 @@ const formatarTempo = (iso) => {
   return `Há ${Math.floor(horas / 24)} d`;
 };
 
+
 const resolverFoto = (foto) => (foto ? urlImagem(foto) : null);
+
 
 const lerUsuarioLogado = () => {
   try {
@@ -51,52 +66,43 @@ const lerUsuarioLogado = () => {
   }
 };
 
+
 const fotoDoAutor = (item, usuario) =>
   item.avatar || (usuario.nome && item.author === usuario.nome ? usuario.foto : null);
 
-// Compara por id quando os dois existem; usa o nome só como reserva
-const ehDoUsuario = (idAutor, nomeAutor, usuario) => {
-  if (usuario.id != null && idAutor != null) {
-    return String(idAutor) === String(usuario.id);
-  }
-  return !!usuario.nome && nomeAutor === usuario.nome;
-};
-
 const normalizarPost = (p) => {
+  // O seu JSON traz o autor como um objeto aninhado: "autor": { "nome": "...", "fotoUrl": "..." }
   const autorObj = p.autor || {};
 
   return {
     id: p.id,
     author: autorObj.nome || 'Utilizador',
-    admin: !!autorObj.admin,
     avatar: resolverFoto(autorObj.fotoUrl),
     role: '',
     idAutor: autorObj.id ?? autorObj.idUsuario ?? p.idAutor ?? null,
     createdAt: p.dataCriacao,
     content: p.conteudo,
+
+
     likes: typeof p.curtidas === 'number' ? p.curtidas : 0,
+
     likedByMe: p.curtidoPorMim ?? p.curtiu ?? false,
+
     comments: typeof p.comentarios === 'number' ? p.comentarios : 0,
+
+    // URL completa do Cloudinary: não passa pelo urlImagem
+    imagemUrl: p.imagemUrl || null,
   };
 };
 
-const normalizarNoticia = (n) => {
-  // Aceita o autor como objeto aninhado ou como campos soltos
-  const autorObj = n.autor && typeof n.autor === 'object' ? n.autor : {};
-
-  return {
-    id: n.idNoticia ?? n.id,
-    titulo: n.titulo ?? '',
-    conteudo: n.conteudo ?? '',
-    dataPostagem: n.dataPostagem ?? n.dataCriacao ?? null,
-    idCriador: n.idCriador ?? autorObj.id ?? autorObj.idUsuario ?? null,
-    autorNome: autorObj.nome ?? n.nomeAutor ?? n.nomeCriador ?? null,
-    autorAdmin: !!(autorObj.admin ?? n.autorAdmin),
-    autorFoto: resolverFoto(
-      autorObj.fotoUrl ?? autorObj.fotoPerfil ?? n.fotoAutor ?? n.fotoCriador
-    ),
-  };
-};
+const normalizarNoticia = (n) => ({
+  id: n.idNoticia ?? n.id,
+  titulo: n.titulo ?? '',
+  conteudo: n.conteudo ?? '',
+  dataPostagem: n.dataPostagem ?? n.dataCriacao ?? null,
+  idCriador: n.idCriador ?? null,
+  imagemUrl: n.imagemUrl || null,
+});
 
 const cargoDoUsuario = (cargo) => {
   if (!cargo) return '';
@@ -125,36 +131,63 @@ const normalizarComentario = (c) => {
   };
 };
 
-/* ---------- Menu de três pontos (postagens e notícias) ---------- */
-function MenuOpcoes({ aberto, onAlternar, onExcluir, rotulo }) {
-  return (
-    <div className="post-options-menu" style={{ position: 'relative' }}>
-      <button
-        type="button"
-        className="options-dots-btn"
-        onClick={(e) => {
-          e.stopPropagation();
-          onAlternar();
-        }}
-        title="Opções"
-        aria-haspopup="menu"
-        aria-expanded={aberto}
-      >
-        &#8942;
-      </button>
+/* ---------- Seletor de imagem com pré-visualização ---------- */
+function SeletorImagem({ arquivo, onChange, disabled }) {
+  const inputRef = useRef(null);
+  const [preview, setPreview] = useState(null);
 
-      {aberto && (
-        <div className="options-dropdown" role="menu">
+  useEffect(() => {
+    if (!arquivo) {
+      setPreview(null);
+      return;
+    }
+    const url = URL.createObjectURL(arquivo);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url); // libera a memória
+  }, [arquivo]);
+
+  const escolher = (e) => {
+    const f = e.target.files?.[0];
+    e.target.value = ''; // permite escolher o mesmo arquivo de novo
+    if (!f) return;
+    const erro = validarImagem(f);
+    if (erro) {
+      alert(erro);
+      return;
+    }
+    onChange(f);
+  };
+
+  return (
+    <div className="image-picker">
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/png,image/jpeg"
+        hidden
+        onChange={escolher}
+      />
+      {preview && (
+        <div className="image-preview">
+          <img src={preview} alt="Pré-visualização" />
           <button
             type="button"
-            className="delete-post-btn"
-            role="menuitem"
-            onClick={(e) => onExcluir(e)}
+            className="image-remove"
+            onClick={() => onChange(null)}
+            aria-label="Remover imagem"
           >
-            {rotulo}
+            ×
           </button>
         </div>
       )}
+      <button
+        type="button"
+        className="btn-attach"
+        onClick={() => inputRef.current?.click()}
+        disabled={disabled}
+      >
+        {arquivo ? 'Trocar imagem' : 'Adicionar imagem'}
+      </button>
     </div>
   );
 }
@@ -175,6 +208,7 @@ function ComentariosModal({ post, usuario, onFechar, onCriado }) {
       .catch(() => setLista([]))
       .finally(() => setCarregando(false));
   }, [post.id]);
+
 
   useEffect(() => {
     const aoTeclar = (e) => e.key === 'Escape' && onFechar();
@@ -279,76 +313,15 @@ function ComentariosModal({ post, usuario, onFechar, onCriado }) {
 
 /* ---------- Página ---------- */
 export default function NewsPage({ onAbrirPerfil }) {
-  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('posts'); // 'posts' ou 'tech'
 
-  // Menu de três pontos aberto: "post:ID" ou "noticia:ID" (evita colisão de ids)
-  const [menuAberto, setMenuAberto] = useState(null);
-
-  // Fecha o menu ao clicar fora (os cliques nos "⋮" param a propagação)
-  useEffect(() => {
-    if (!menuAberto) return;
-    const fechar = () => setMenuAberto(null);
-    document.addEventListener('click', fechar);
-    return () => document.removeEventListener('click', fechar);
-  }, [menuAberto]);
-
-  // Usuário logado: atualiza sozinho quando o AppShell ou o ProfilePage mudam o localStorage
-  const [usuario, setUsuario] = useState(lerUsuarioLogado);
-  useEffect(() => {
-    const atualizar = () => setUsuario(lerUsuarioLogado());
-    window.addEventListener('auth:change', atualizar);
-    return () => window.removeEventListener('auth:change', atualizar);
-  }, []);
-
-  // Abre o perfil de quem postou (o próprio usuário vai para /perfil)
-  const abrirPerfil = (idAutor) => {
-    if (idAutor == null) return;
-    if (usuario.id != null && String(idAutor) === String(usuario.id)) {
-      navigate(ROUTES.profile);
-    } else {
-      navigate(ROUTES.profileById(idAutor));
-    }
-  };
-
-  // Feed da comunidade
-  const [posts, setPosts] = useState([]);
-  const [loadingPosts, setLoadingPosts] = useState(false);
-  const [postsError, setPostsError] = useState('');
-  const [pagina, setPagina] = useState(0);
-  const [temMais, setTemMais] = useState(false);
-  const [publishing, setPublishing] = useState(false);
-  const [newPostContent, setNewPostContent] = useState('');
-  const [idComentarios, setIdComentarios] = useState(null); // post com o modal aberto
-
-  // Notícias publicadas pelo backend
-  const [noticias, setNoticias] = useState([]);
-  const [loadingNews, setLoadingNews] = useState(false);
-  const [erroNoticias, setErroNoticias] = useState('');
-  const [tituloNoticia, setTituloNoticia] = useState('');
-  const [conteudoNoticia, setConteudoNoticia] = useState('');
-  const [publicandoNoticia, setPublicandoNoticia] = useState(false);
-
-  // Autores das notícias buscados pelo id (reserva, caso a API não envie nome e foto)
-  const [autores, setAutores] = useState({});
-  const autoresBuscados = useRef(new Set());
-
-  const cargoAtual = cargoDoUsuario(usuario.cargo);
-  const podePublicarNoticias =
-    cargoAtual === 'NOTICIARIO' ||
-    cargoAtual === 'NOTICIAR' ||
-    cargoAtual === 'JORNALISTA' ||
-    cargoAtual === 'ADMIN';
-
-  const postComentarios = posts.find((p) => p.id === idComentarios);
-
-  const idDoAutorPost = (post) =>
-    post.idAutor ?? (post.author === usuario.nome ? usuario.id : null);
-
-  /* ----- Postagens ----- */
+  const [menuAbertoId, setMenuAbertoId] = useState(null);
 
   const handleDeletarPost = async (id, e) => {
-    if (e) e.stopPropagation();
+    // Só chama o stopPropagation se o evento existir
+    if (e) {
+      e.stopPropagation();
+    }
 
     if (!window.confirm('Tem certeza que deseja deletar esta postagem?')) return;
 
@@ -359,16 +332,54 @@ export default function NewsPage({ onAbrirPerfil }) {
       });
 
       if (!res.ok && res.status !== 404) {
-        throw new Error(`Erro do servidor: HTTP ${res.status}`);
+         throw new Error(`Erro do servidor: HTTP ${res.status}`);
       }
 
+      // Remove do feed instantaneamente
       setPosts((atuais) => atuais.filter((p) => String(p.id) !== String(id)));
-      setMenuAberto(null);
+      setMenuAbertoId(null);
+
     } catch (erro) {
-      console.error('Erro ao deletar a postagem:', erro);
+      console.error("Erro ao deletar a postagem:", erro);
       alert('Houve um erro. Atualize a página e tente novamente.');
     }
   };
+
+    // Usuário logado: atualiza sozinho quando o AppShell ou o ProfilePage mudam o localStorage
+  const [usuario, setUsuario] = useState(lerUsuarioLogado);
+  useEffect(() => {
+    const atualizar = () => setUsuario(lerUsuarioLogado());
+    window.addEventListener('auth:change', atualizar);
+    return () => window.removeEventListener('auth:change', atualizar);
+  }, []);
+
+  // Feed da comunidade
+  const [posts, setPosts] = useState([]);
+  const [loadingPosts, setLoadingPosts] = useState(false);
+  const [postsError, setPostsError] = useState('');
+  const [pagina, setPagina] = useState(0);
+  const [temMais, setTemMais] = useState(false);
+  const [publishing, setPublishing] = useState(false);
+  const [newPostContent, setNewPostContent] = useState('');
+  const [imagemPost, setImagemPost] = useState(null);
+  const [idComentarios, setIdComentarios] = useState(null); // post com o modal aberto
+
+  // Notícias publicadas pelo backend
+  const [noticias, setNoticias] = useState([]);
+  const [loadingNews, setLoadingNews] = useState(false);
+  const [erroNoticias, setErroNoticias] = useState('');
+  const [tituloNoticia, setTituloNoticia] = useState('');
+  const [conteudoNoticia, setConteudoNoticia] = useState('');
+  const [imagemNoticia, setImagemNoticia] = useState(null);
+  const [publicandoNoticia, setPublicandoNoticia] = useState(false);
+
+  const cargoAtual = cargoDoUsuario(usuario.cargo);
+  const podePublicarNoticias =
+    cargoAtual === 'NOTICIARIO' ||
+    cargoAtual === 'NOTICIAR' ||
+    cargoAtual === 'JORNALISTA';
+
+  const postComentarios = posts.find((p) => p.id === idComentarios);
 
   const carregarPosts = async (p) => {
     setLoadingPosts(true);
@@ -393,26 +404,93 @@ export default function NewsPage({ onAbrirPerfil }) {
     if (activeTab === 'posts') carregarPosts(0);
   }, [activeTab]);
 
+  const carregarNoticias = async () => {
+    setLoadingNews(true);
+    setErroNoticias('');
+    try {
+      const res = await fetch(NOTICIAS_URL, { headers: authHeaders() });
+      if (!res.ok) throw new Error(`Erro HTTP ${res.status}`);
+      const data = await res.json();
+      if (!Array.isArray(data)) throw new Error('Formato de resposta inesperado');
+      setNoticias(data.map(normalizarNoticia));
+    } catch (err) {
+      console.error('Erro ao carregar notícias:', err);
+      setErroNoticias('Não foi possível carregar as notícias.');
+    } finally {
+      setLoadingNews(false);
+    }
+  };
+
+  useEffect(() => {
+    if (activeTab === 'tech') carregarNoticias();
+  }, [activeTab]);
+
   const handleCreatePost = async (e) => {
     e.preventDefault();
     const conteudo = newPostContent.trim();
-    if (!conteudo || publishing) return;
+    if ((!conteudo && !imagemPost) || publishing) return;
 
     setPublishing(true);
     try {
+      const formData = new FormData();
+      formData.append('conteudo', conteudo);
+      if (imagemPost) formData.append('imagem', imagemPost);
+
       const res = await fetch(POSTS_URL, {
         method: 'POST',
-        headers: authHeaders(),
-        body: JSON.stringify({ conteudo }),
+        headers: authHeadersMultipart(),
+        body: formData,
       });
       if (!res.ok) throw new Error();
       const criado = normalizarPost(await res.json());
       setPosts((atual) => [criado, ...atual]);
       setNewPostContent('');
+      setImagemPost(null);
     } catch {
       alert('Não foi possível publicar. Tente novamente.');
     } finally {
       setPublishing(false);
+    }
+  };
+
+  const handleCriarNoticia = async (e) => {
+    e.preventDefault();
+    const titulo = tituloNoticia.trim();
+    const conteudo = conteudoNoticia.trim();
+
+    if (!titulo || !conteudo || publicandoNoticia) return;
+
+    setPublicandoNoticia(true);
+    setErroNoticias('');
+    try {
+      const formData = new FormData();
+      formData.append('titulo', titulo);
+      formData.append('conteudo', conteudo);
+      if (imagemNoticia) formData.append('imagem', imagemNoticia);
+
+      const res = await fetch(NOTICIAS_URL, {
+        method: 'POST',
+        headers: authHeadersMultipart(),
+        body: formData,
+      });
+
+      if (res.status === 403) {
+        throw new Error('Sua conta não tem permissão para publicar notícias.');
+      }
+      if (!res.ok) {
+        throw new Error(`Não foi possível publicar a notícia (HTTP ${res.status}).`);
+      }
+
+      const criada = normalizarNoticia(await res.json());
+      setNoticias((atuais) => [criada, ...atuais]);
+      setTituloNoticia('');
+      setConteudoNoticia('');
+      setImagemNoticia(null);
+    } catch (err) {
+      console.error('Erro ao publicar notícia:', err);
+      setErroNoticias(err.message || 'Não foi possível publicar a notícia. Tente novamente.');
+    } finally {
+      setPublicandoNoticia(false);
     }
   };
 
@@ -442,127 +520,6 @@ export default function NewsPage({ onAbrirPerfil }) {
   const incrementarComentarios = (id) =>
     setPosts((atual) => atual.map((p) => (p.id === id ? { ...p, comments: p.comments + 1 } : p)));
 
-  /* ----- Notícias ----- */
-
-  const carregarNoticias = async () => {
-    setLoadingNews(true);
-    setErroNoticias('');
-    try {
-      const res = await fetch(NOTICIAS_URL, { headers: authHeaders() });
-      if (!res.ok) throw new Error(`Erro HTTP ${res.status}`);
-      const data = await res.json();
-      if (!Array.isArray(data)) throw new Error('Formato de resposta inesperado');
-      setNoticias(data.map(normalizarNoticia));
-    } catch (err) {
-      console.error('Erro ao carregar notícias:', err);
-      setErroNoticias('Não foi possível carregar as notícias.');
-    } finally {
-      setLoadingNews(false);
-    }
-  };
-
-  useEffect(() => {
-    if (activeTab === 'tech') carregarNoticias();
-  }, [activeTab]);
-
-  // Busca nome e foto dos autores que a API não enviou junto com a notícia
-  useEffect(() => {
-    noticias.forEach((n) => {
-      const id = n.idCriador;
-      if (id == null || n.autorNome) return;
-      if (usuario.id != null && String(id) === String(usuario.id)) return;
-      if (autoresBuscados.current.has(String(id))) return;
-
-      autoresBuscados.current.add(String(id));
-      getUsuarioById(id)
-        .then((u) =>
-          setAutores((atual) => ({
-            ...atual,
-            [id]: {
-              nome: u?.nome ?? null,
-              foto: resolverFoto(u?.fotoPerfil ?? u?.fotoUrl),
-              admin: !!u?.admin,
-            },
-          }))
-        )
-        .catch(() => setAutores((atual) => ({ ...atual, [id]: { nome: null, foto: null, admin: false } })));
-    });
-  }, [noticias, usuario.id]);
-
-  const autorDaNoticia = (n) => {
-    if (n.autorNome) return { nome: n.autorNome, foto: n.autorFoto, admin: n.autorAdmin };
-    if (usuario.id != null && String(n.idCriador) === String(usuario.id)) {
-      return { nome: usuario.nome, foto: usuario.foto, admin: cargoAtual === 'ADMIN' };
-    }
-    const buscado = autores[n.idCriador];
-    return { nome: buscado?.nome ?? 'BeeBytes', foto: buscado?.foto ?? null, admin: !!buscado?.admin };
-  };
-
-  const handleCriarNoticia = async (e) => {
-    e.preventDefault();
-    const titulo = tituloNoticia.trim();
-    const conteudo = conteudoNoticia.trim();
-
-    if (!titulo || !conteudo || publicandoNoticia) return;
-
-    setPublicandoNoticia(true);
-    setErroNoticias('');
-    try {
-      const res = await fetch(NOTICIAS_URL, {
-        method: 'POST',
-        headers: authHeaders(),
-        body: JSON.stringify({ titulo, conteudo }),
-      });
-
-      if (res.status === 403) {
-        throw new Error('Sua conta não tem permissão para publicar notícias.');
-      }
-      if (!res.ok) {
-        throw new Error(`Não foi possível publicar a notícia (HTTP ${res.status}).`);
-      }
-
-      const criada = normalizarNoticia(await res.json());
-      // Se a API não devolver o criador, usa o usuário logado
-      if (criada.idCriador == null) criada.idCriador = usuario.id ?? null;
-      setNoticias((atuais) => [criada, ...atuais]);
-      setTituloNoticia('');
-      setConteudoNoticia('');
-    } catch (err) {
-      console.error('Erro ao publicar notícia:', err);
-      setErroNoticias(err.message || 'Não foi possível publicar a notícia. Tente novamente.');
-    } finally {
-      setPublicandoNoticia(false);
-    }
-  };
-
-  const handleDeletarNoticia = async (id, e) => {
-    if (e) e.stopPropagation();
-
-    if (!window.confirm('Tem certeza que deseja excluir esta notícia?')) return;
-
-    setErroNoticias('');
-    try {
-      const res = await fetch(`${NOTICIAS_URL}/${id}`, {
-        method: 'DELETE',
-        headers: authHeaders(),
-      });
-
-      if (res.status === 403) {
-        throw new Error('Você só pode excluir as suas próprias notícias.');
-      }
-      if (!res.ok && res.status !== 404) {
-        throw new Error(`Não foi possível excluir a notícia (HTTP ${res.status}).`);
-      }
-
-      setNoticias((atuais) => atuais.filter((n) => String(n.id) !== String(id)));
-      setMenuAberto(null);
-    } catch (err) {
-      console.error('Erro ao excluir notícia:', err);
-      setErroNoticias(err.message || 'Não foi possível excluir a notícia. Tente novamente.');
-      setMenuAberto(null);
-    }
-  };
-
   return (
     <div className="hub-container">
       <div className="news-layout-grid">
@@ -570,6 +527,7 @@ export default function NewsPage({ onAbrirPerfil }) {
         {/* COLUNA ESQUERDA */}
         <aside className="news-sidebar-left">
           <ProfileWidget onAbrirPerfil={onAbrirPerfil} />
+
         </aside>
 
         {/* COLUNA DIREITA */}
@@ -586,7 +544,7 @@ export default function NewsPage({ onAbrirPerfil }) {
               className={`tab-btn ${activeTab === 'tech' ? 'active' : ''}`}
               onClick={() => setActiveTab('tech')}
             >
-              Notícias
+Notícias
             </button>
           </div>
 
@@ -601,12 +559,15 @@ export default function NewsPage({ onAbrirPerfil }) {
                   rows={3}
                   maxLength={5000}
                 />
+
+                <SeletorImagem arquivo={imagemPost} onChange={setImagemPost} disabled={publishing} />
+
                 <div className="create-post-footer">
                   <span className="post-tip">Suporta reflexões e códigos</span>
                   <button
                     type="submit"
                     className="btn-publish"
-                    disabled={publishing || !newPostContent.trim()}
+                    disabled={publishing || (!newPostContent.trim() && !imagemPost)}
                   >
                     {publishing ? 'A publicar...' : 'Publicar'}
                   </button>
@@ -619,78 +580,84 @@ export default function NewsPage({ onAbrirPerfil }) {
                   <p className="loading-text">Ainda não há publicações. Seja o primeiro a publicar!</p>
                 )}
 
-                {posts.map((post) => {
-                  const idAutor = idDoAutorPost(post);
-                  const chaveMenu = `post:${post.id}`;
+                {posts.map((post) => (
+                  <article className="post-card" key={post.id}>
+                    <div className="post-header-container" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
 
-                  return (
-                    <article className="post-card" key={post.id}>
-                      <div
-                        className="post-header-container"
-                        style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}
-                      >
-                        <div className="post-header-info">
-                          <button
-                            type="button"
-                            className="author-link avatar-btn"
-                            onClick={() => abrirPerfil(idAutor)}
-                            disabled={idAutor == null}
-                            aria-label={`Abrir o perfil de ${post.author}`}
-                          >
-                            <Avatar
-                              src={fotoDoAutor(post, usuario)}
-                              nome={post.author}
-                              className="post-user-avatar"
-                            />
-                          </button>
-                          <div>
+                      <div className="post-header-info">
+                        <Avatar
+                          src={fotoDoAutor(post, usuario)}
+                          nome={post.author}
+                          className="post-user-avatar"
+                        />
+                        <div>
                             <h4 style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                              <button
-                                type="button"
-                                className="author-link name-btn"
-                                onClick={() => abrirPerfil(idAutor)}
-                                disabled={idAutor == null}
-                              >
-                                <NomeUsuario nome={post.author} admin={post.admin} />
-                              </button>
-                              <SeloFixado idUsuario={idAutor} tamanho={22} />
-                            </h4>
-                            <span>
-                              {post.role && `${post.role} • `}
-                              {formatarTempo(post.createdAt)}
-                            </span>
-                          </div>
+                            {post.author}
+                            <SeloFixado
+                              idUsuario={post.idAutor ?? (post.author === usuario.nome ? usuario.id : null)}
+                              tamanho={22}
+                            />
+                          </h4>
+                          <span>
+                            {post.role && `${post.role} • `}
+                            {formatarTempo(post.createdAt)}
+                          </span>
                         </div>
-
-                        {/* MENU DE TRÊS PONTOS: só nas postagens do usuário logado */}
-                        {ehDoUsuario(post.idAutor, post.author, usuario) && (
-                          <MenuOpcoes
-                            aberto={menuAberto === chaveMenu}
-                            onAlternar={() =>
-                              setMenuAberto(menuAberto === chaveMenu ? null : chaveMenu)
-                            }
-                            onExcluir={(e) => handleDeletarPost(post.id, e)}
-                            rotulo="Deletar postagem"
-                          />
-                        )}
                       </div>
 
-                      <p className="post-content">{post.content}</p>
+                      {/* MENU DE TRÊS PONTOS */}
+                      {post.author === usuario.nome && (
+                        <div className="post-options-menu" style={{ position: 'relative' }}>
+                          <button
+                            className="options-dots-btn"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setMenuAbertoId(menuAbertoId === post.id ? null : post.id);
+                            }}
+                            title="Opções"
+                          >
+                            &#8942;
+                          </button>
 
-                      <div className="post-actions">
-                        <button
-                          className={`action-btn ${post.likedByMe ? 'liked' : ''}`}
-                          onClick={() => handleLike(post)}
-                        >
-                          {post.likedByMe ? 'Curtido' : 'Curtir'} ({post.likes})
-                        </button>
-                        <button className="action-btn" onClick={() => setIdComentarios(post.id)}>
-                          Comentar ({post.comments})
-                        </button>
-                      </div>
-                    </article>
-                  );
-                })}
+                          {menuAbertoId === post.id && (
+                            <div className="options-dropdown">
+                              <button
+                                className="delete-post-btn"
+                                onClick={(e) => handleDeletarPost(post.id, e)}
+                              >
+                                Deletar postagem
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                    </div>
+
+                    {post.content && <p className="post-content">{post.content}</p>}
+                    {post.imagemUrl && (
+                      <img
+                        className="post-image"
+                        src={post.imagemUrl}
+                        alt="Imagem da publicação"
+                        loading="lazy"
+                      />
+                    )}
+
+                    {/* BOTÕES DE CURTIR E COMENTAR RESTAURADOS AQUI */}
+                    <div className="post-actions">
+                      <button
+                        className={`action-btn ${post.likedByMe ? 'liked' : ''}`}
+                        onClick={() => handleLike(post)}
+                      >
+                        {post.likedByMe ? 'Curtido' : 'Curtir'} ({post.likes})
+                      </button>
+                      <button className="action-btn" onClick={() => setIdComentarios(post.id)}>
+                        Comentar ({post.comments})
+                      </button>
+                    </div>
+                  </article>
+                ))}
 
                 {loadingPosts && <p className="loading-text">A carregar o feed...</p>}
                 {temMais && !loadingPosts && (
@@ -736,6 +703,12 @@ export default function NewsPage({ onAbrirPerfil }) {
                     required
                   />
 
+                  <SeletorImagem
+                    arquivo={imagemNoticia}
+                    onChange={setImagemNoticia}
+                    disabled={publicandoNoticia}
+                  />
+
                   <div className="create-news-footer">
                     <span className="post-tip">Revise o título e o conteúdo antes de publicar.</span>
                     <button
@@ -762,67 +735,26 @@ export default function NewsPage({ onAbrirPerfil }) {
               ) : (
                 <div className="bee-news-list">
                   {noticias.length > 0 ? (
-                    noticias.map((noticia) => {
-                      const autor = autorDaNoticia(noticia);
-                      const chaveMenu = `noticia:${noticia.id}`;
-                      const ehMinha = ehDoUsuario(noticia.idCriador, autor.nome, usuario);
-
-                      return (
-                        <article className="bee-news-card" key={noticia.id}>
-                          <div className="bee-news-header">
-                            <div className="post-header-info">
-                              <button
-                                type="button"
-                                className="author-link avatar-btn"
-                                onClick={() => abrirPerfil(noticia.idCriador)}
-                                disabled={noticia.idCriador == null}
-                                aria-label={`Abrir o perfil de ${autor.nome}`}
-                              >
-                                <Avatar
-                                  src={autor.foto}
-                                  nome={autor.nome}
-                                  className="post-user-avatar"
-                                />
-                              </button>
-                              <div>
-                                <h4 style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                                  <button
-                                    type="button"
-                                    className="author-link name-btn"
-                                    onClick={() => abrirPerfil(noticia.idCriador)}
-                                    disabled={noticia.idCriador == null}
-                                  >
-                                    <NomeUsuario nome={autor.nome} admin={autor.admin} />
-                                  </button>
-                                  <SeloFixado idUsuario={noticia.idCriador} tamanho={22} />
-                                </h4>
-                                {noticia.dataPostagem && (
-                                  <span>{formatarTempo(noticia.dataPostagem)}</span>
-                                )}
-                              </div>
-                            </div>
-
-                            {/* MENU DE TRÊS PONTOS: só nas notícias do usuário logado */}
-                            {ehMinha && (
-                              <MenuOpcoes
-                                aberto={menuAberto === chaveMenu}
-                                onAlternar={() =>
-                                  setMenuAberto(menuAberto === chaveMenu ? null : chaveMenu)
-                                }
-                                onExcluir={(e) => handleDeletarNoticia(noticia.id, e)}
-                                rotulo="Excluir notícia"
-                              />
-                            )}
-                          </div>
-
-                          <div className="bee-news-meta">
-                            <span className="bee-news-label">NOTÍCIA</span>
-                          </div>
-                          <h2 className="bee-news-title">{noticia.titulo}</h2>
-                          <p className="bee-news-body">{noticia.conteudo}</p>
-                        </article>
-                      );
-                    })
+                    noticias.map((noticia) => (
+                      <article className="bee-news-card" key={noticia.id}>
+                        <div className="bee-news-meta">
+                          <span className="bee-news-label">NOTÍCIA</span>
+                          {noticia.dataPostagem && (
+                            <span>{formatarTempo(noticia.dataPostagem)}</span>
+                          )}
+                        </div>
+                        <h2 className="bee-news-title">{noticia.titulo}</h2>
+                        {noticia.imagemUrl && (
+                          <img
+                            className="news-image"
+                            src={noticia.imagemUrl}
+                            alt={noticia.titulo}
+                            loading="lazy"
+                          />
+                        )}
+                        <p className="bee-news-body">{noticia.conteudo}</p>
+                      </article>
+                    ))
                   ) : (
                     !erroNoticias && (
                       <p className="loading-text">Ainda não há notícias publicadas.</p>
