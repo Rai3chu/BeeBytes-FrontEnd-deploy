@@ -2,8 +2,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Avatar from '../components/Avatar';
 import ProjectCard from '../components/ProjectCard';
 import Selo from '../components/Selo';
-import SeloAdmin from '../components/SeloAdmin';
-import NomeUsuario from '../components/NomeUsuario';
 import { ORDEM_TIPOS, tituloSelo } from '../tutorials/selos';
 import './ProfilePage.css';
 import {
@@ -28,6 +26,41 @@ const VAZIO = {
   descricao: '',
   fotoPerfil: '',
   linkGithub: '',
+  linkLinkedIn: '',
+  linguagens: [],
+  formacoes: [],
+};
+
+const CHAVE_EXTRAS_PERFIL = 'beeBytesPerfilExtras';
+
+const lerExtrasPerfil = (id) => {
+  try {
+    const extras = JSON.parse(localStorage.getItem(CHAVE_EXTRAS_PERFIL) || '{}');
+    return extras?.[String(id)] ?? {};
+  } catch {
+    return {};
+  }
+};
+
+const salvarExtrasPerfil = (id, dados) => {
+  try {
+    const extras = JSON.parse(localStorage.getItem(CHAVE_EXTRAS_PERFIL) || '{}');
+    extras[String(id)] = dados;
+    localStorage.setItem(CHAVE_EXTRAS_PERFIL, JSON.stringify(extras));
+  } catch {
+    // O perfil continua funcional caso o armazenamento local esteja indisponível.
+  }
+};
+
+const normalizarLinguagens = (valor) => {
+  if (Array.isArray(valor)) return valor.filter(Boolean).map((item) => String(item).trim()).filter(Boolean);
+  if (typeof valor !== 'string') return [];
+  return [...new Set(valor.split(',').map((item) => item.trim()).filter(Boolean))];
+};
+
+const normalizarFormacoes = (valor) => {
+  if (!Array.isArray(valor)) return [];
+  return valor.filter((item) => item && (item.instituicao || item.curso || item.periodo || item.local));
 };
 
 const lerUsuarioLocal = () => {
@@ -59,16 +92,21 @@ function normalizarLink(link) {
   }
 }
 
-const paraPerfil = (data) => ({
-  id: data?.id ?? null,
-  nome: data?.nome ?? '',
-  email: data?.email ?? '',
-  descricao: data?.descricao ?? '',
-  fotoPerfil: data?.fotoPerfil ?? '',
-  linkGithub: data?.linkGithub ?? '',
-  tipoUsuario: data?.tipoUsuario ?? '',
-  admin: !!data?.admin,
-});
+const paraPerfil = (data, id) => {
+  const extras = lerExtrasPerfil(id ?? data?.id);
+  return {
+    id: data?.id ?? null,
+    nome: data?.nome ?? '',
+    email: data?.email ?? '',
+    descricao: data?.descricao ?? '',
+    fotoPerfil: data?.fotoPerfil ?? '',
+    linkGithub: data?.linkGithub ?? '',
+    linkLinkedIn: data?.linkLinkedIn ?? data?.linkLinkedin ?? extras.linkLinkedIn ?? '',
+    linguagens: normalizarLinguagens(data?.linguagens ?? data?.linguagensDomina ?? extras.linguagens),
+    formacoes: normalizarFormacoes(data?.formacoes ?? data?.formacao ?? extras.formacoes),
+    tipoUsuario: data?.tipoUsuario ?? '',
+  };
+};
 
 export default function ProfilePage({ userId = null, onVoltar }) {
   const currentUser = useMemo(lerUsuarioLocal, []);
@@ -119,7 +157,7 @@ export default function ProfilePage({ userId = null, onVoltar }) {
         const data = await getUsuarioById(targetId);
         if (cancelado) return;
 
-        const carregado = paraPerfil(data);
+        const carregado = paraPerfil(data, targetId);
         setPerfil(carregado);
 
         if (isOwner) {
@@ -128,6 +166,8 @@ export default function ProfilePage({ userId = null, onVoltar }) {
             nome: carregado.nome,
             email: carregado.email,
             fotoPerfil: carregado.fotoPerfil,
+            linkGithub: carregado.linkGithub,
+            linkLinkedIn: carregado.linkLinkedIn,
             cargo: carregado.tipoUsuario || lerUsuarioLocal().cargo,
             tipoUsuario: carregado.tipoUsuario || lerUsuarioLocal().tipoUsuario,
           });
@@ -173,14 +213,13 @@ export default function ProfilePage({ userId = null, onVoltar }) {
   }, [targetId]);
 
   // carrega os selos (separado: sem selos, o perfil continua funcionando)
-  // o selo exclusivo do ADM é tratado à parte (perfil.admin), então fica fora desta lista
   useEffect(() => {
     if (targetId == null) return;
     let cancelado = false;
 
     listarSelosDoUsuario(targetId)
       .then((lista) => {
-        if (!cancelado) setSelos(Array.isArray(lista) ? lista.filter((s) => !s.exclusivo) : []);
+        if (!cancelado) setSelos(Array.isArray(lista) ? lista : []);
       })
       .catch(() => {
         if (!cancelado) setSelos([]);
@@ -254,6 +293,9 @@ export default function ProfilePage({ userId = null, onVoltar }) {
         email: form.email,
         descricao: form.descricao,
         linkGithub: form.linkGithub,
+        linkLinkedIn: form.linkLinkedIn,
+        linguagens: form.linguagens,
+        formacoes: form.formacoes,
       });
 
       if (arquivoFoto) {
@@ -268,13 +310,25 @@ export default function ProfilePage({ userId = null, onVoltar }) {
         setSelos((prev) => prev.map((s) => ({ ...s, fixado: s.tipo === seloEscolhido })));
       }
 
-      const novo = paraPerfil(atualizado);
+      const novo = paraPerfil(atualizado, perfil.id);
+      const dadosExtras = {
+        linkLinkedIn: form.linkLinkedIn,
+        linguagens: normalizarLinguagens(form.linguagens),
+        formacoes: normalizarFormacoes(form.formacoes),
+      };
+      salvarExtrasPerfil(perfil.id, dadosExtras);
+      novo.linkLinkedIn = dadosExtras.linkLinkedIn;
+      novo.linguagens = dadosExtras.linguagens;
+      novo.formacoes = dadosExtras.formacoes;
+
       setPerfil(novo);
       sincronizarUsuarioLocal({
         id: novo.id,
         nome: novo.nome,
         email: novo.email,
         fotoPerfil: novo.fotoPerfil,
+        linkGithub: novo.linkGithub,
+        linkLinkedIn: novo.linkLinkedIn,
         cargo: novo.tipoUsuario || lerUsuarioLocal().cargo,
         tipoUsuario: novo.tipoUsuario || lerUsuarioLocal().tipoUsuario,
       });
@@ -344,6 +398,7 @@ export default function ProfilePage({ userId = null, onVoltar }) {
       ? urlImagem(perfil.fotoPerfil)
       : null;
   const githubUrl = normalizarLink(perfil.linkGithub);
+  const linkedinUrl = normalizarLink(perfil.linkLinkedIn);
 
   // durante a edição mostra a prévia da escolha; fora dela, o selo realmente fixado
   const seloFixado = editing
@@ -363,22 +418,27 @@ export default function ProfilePage({ userId = null, onVoltar }) {
 
         <div className="profile-meta">
           <div className="profile-name-row">
-            <h2><NomeUsuario nome={perfil.nome || 'Usuário'} admin={perfil.admin} /></h2>
-            {perfil.admin ? (
-              <SeloAdmin tamanho={44} />
-            ) : (
-              seloFixado && (
-                <span title={tituloSelo(seloFixado.tipo, seloFixado.stack)}>
-                  <Selo tipo={seloFixado.tipo} stack={seloFixado.stack} conquistado tamanho={44} />
-                </span>
-              )
+            <h2>{perfil.nome || 'Usuário'}</h2>
+            {seloFixado && (
+              <span title={tituloSelo(seloFixado.tipo, seloFixado.stack)}>
+                <Selo tipo={seloFixado.tipo} stack={seloFixado.stack} conquistado tamanho={44} />
+              </span>
             )}
           </div>
           {isOwner && perfil.email && <p>{perfil.email}</p>}
-          {githubUrl && (
-            <a className="profile-link" href={githubUrl} target="_blank" rel="noopener noreferrer">
-              GitHub
-            </a>
+          {(githubUrl || linkedinUrl) && (
+            <div className="profile-social-links">
+              {githubUrl && (
+                <a className="profile-link" href={githubUrl} target="_blank" rel="noopener noreferrer">
+                  GitHub
+                </a>
+              )}
+              {linkedinUrl && (
+                <a className="profile-link" href={linkedinUrl} target="_blank" rel="noopener noreferrer">
+                  LinkedIn
+                </a>
+              )}
+            </div>
           )}
         </div>
 
@@ -409,6 +469,55 @@ export default function ProfilePage({ userId = null, onVoltar }) {
                   ? 'Você ainda não escreveu uma descrição. Clique em "Editar perfil" para adicionar.'
                   : 'Este usuário ainda não escreveu uma descrição.')}
             </p>
+
+            <div className="profile-about-languages">
+              <h4>Linguagens dominadas</h4>
+              {perfil.linguagens.length > 0 ? (
+                <div className="profile-chips" aria-label="Linguagens dominadas">
+                  {perfil.linguagens.map((linguagem) => {
+                    const detalhes = encontrarCorLinguagem(linguagem);
+                    return (
+                      <span
+                        className="profile-chip"
+                        key={linguagem}
+                        style={{ '--tag-color': detalhes.cor, '--tag-bg': detalhes.fundo }}
+                      >
+                        {linguagem}
+                      </span>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="profile-about profile-about-empty-language">
+                  {isOwner
+                    ? 'Adicione as linguagens e tecnologias que você domina.'
+                    : 'Nenhuma linguagem cadastrada.'}
+                </p>
+              )}
+            </div>
+          </div>
+
+          <div className="section-card">
+            <h3 className="profile-section-title">Formação acadêmica</h3>
+            {perfil.formacoes.length > 0 ? (
+              <div className="profile-education-list">
+                {perfil.formacoes.map((formacao, index) => (
+                  <article className="profile-education-item" key={`${formacao.instituicao}-${index}`}>
+                    <strong>{formacao.instituicao || 'Instituição não informada'}</strong>
+                    {formacao.curso && <span>{formacao.curso}</span>}
+                    {(formacao.periodo || formacao.local) && (
+                      <small>{[formacao.periodo, formacao.local].filter(Boolean).join(' • ')}</small>
+                    )}
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <p className="profile-about">
+                {isOwner
+                  ? 'Adicione sua formação escolar ou superior.'
+                  : 'Nenhuma formação cadastrada.'}
+              </p>
+            )}
           </div>
 
           {/* ===== Projetos do usuário (somente leitura, sem candidatura) ===== */}
@@ -475,7 +584,7 @@ export default function ProfilePage({ userId = null, onVoltar }) {
                 </div>
               </div>
 
-              {selos.length > 0 && !perfil.admin && (
+              {selos.length > 0 && (
                 <div className="field" style={{ gridColumn: '1 / -1' }}>
                   <label>Selo em destaque</label>
                   <div className="selo-opcoes">
@@ -517,6 +626,118 @@ export default function ProfilePage({ userId = null, onVoltar }) {
               <div className="field" style={{ gridColumn: '1 / -1' }}>
                 <label htmlFor="linkGithub">GitHub</label>
                 <input id="linkGithub" name="linkGithub" value={form.linkGithub} onChange={handleChange} />
+              </div>
+
+              <div className="field" style={{ gridColumn: '1 / -1' }}>
+                <label htmlFor="linkLinkedIn">LinkedIn</label>
+                <input id="linkLinkedIn" name="linkLinkedIn" value={form.linkLinkedIn} onChange={handleChange} />
+              </div>
+
+              <div className="field profile-language-editor" style={{ gridColumn: '1 / -1' }}>
+                <label>Linguagens dominadas</label>
+                <p className="profile-language-help">Selecione as tecnologias que você domina.</p>
+                <div className="profile-language-options">
+                  {LINGUAGENS_SUGERIDAS.map((linguagem) => {
+                    const selecionada = form.linguagens.includes(linguagem.nome);
+                    return (
+                      <button
+                        type="button"
+                        key={linguagem.nome}
+                        className={`profile-language-option${selecionada ? ' selecionada' : ''}`}
+                        style={{ '--tag-color': linguagem.cor, '--tag-bg': linguagem.fundo }}
+                        aria-pressed={selecionada}
+                        onClick={() => setForm((prev) => ({
+                          ...prev,
+                          linguagens: selecionada
+                            ? prev.linguagens.filter((item) => item !== linguagem.nome)
+                            : [...prev.linguagens, linguagem.nome],
+                        }))}
+                      >
+                        {selecionada ? '✓ ' : '+ '}{linguagem.nome}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="field profile-education-editor" style={{ gridColumn: '1 / -1' }}>
+                <label>Formação acadêmica</label>
+                {form.formacoes.map((formacao, index) => (
+                  <div className="profile-education-form" key={index}>
+                    <input
+                      value={formacao.instituicao ?? ''}
+                      onChange={(event) => {
+                        const instituicao = event.target.value;
+                        setForm((prev) => ({
+                          ...prev,
+                          formacoes: prev.formacoes.map((item, itemIndex) =>
+                            itemIndex === index ? { ...item, instituicao } : item
+                          ),
+                        }));
+                      }}
+                      placeholder="Instituição (ex.: SENAI ou USP)"
+                    />
+                    <input
+                      value={formacao.curso ?? ''}
+                      onChange={(event) => {
+                        const curso = event.target.value;
+                        setForm((prev) => ({
+                          ...prev,
+                          formacoes: prev.formacoes.map((item, itemIndex) =>
+                            itemIndex === index ? { ...item, curso } : item
+                          ),
+                        }));
+                      }}
+                      placeholder="Curso ou área"
+                    />
+                    <input
+                      value={formacao.periodo ?? ''}
+                      onChange={(event) => {
+                        const periodo = event.target.value;
+                        setForm((prev) => ({
+                          ...prev,
+                          formacoes: prev.formacoes.map((item, itemIndex) =>
+                            itemIndex === index ? { ...item, periodo } : item
+                          ),
+                        }));
+                      }}
+                      placeholder="Período (ex.: 2024 - 2026)"
+                    />
+                    <input
+                      value={formacao.local ?? ''}
+                      onChange={(event) => {
+                        const local = event.target.value;
+                        setForm((prev) => ({
+                          ...prev,
+                          formacoes: prev.formacoes.map((item, itemIndex) =>
+                            itemIndex === index ? { ...item, local } : item
+                          ),
+                        }));
+                      }}
+                      placeholder="Cidade / região"
+                    />
+                    <button
+                      type="button"
+                      className="secondary-btn profile-remove-education"
+                      onClick={() => setForm((prev) => ({
+                        ...prev,
+                        formacoes: prev.formacoes.filter((_, itemIndex) => itemIndex !== index),
+                      }))}
+                    >
+                      Remover
+                    </button>
+                  </div>
+                ))}
+                <button
+                  type="button"
+                  className="secondary-btn"
+                  onClick={() => setForm((prev) => ({
+                    ...prev,
+                    formacoes: [...prev.formacoes, { instituicao: '', curso: '', periodo: '', local: '' }],
+                  }))}
+                >
+                  + Adicionar formação
+                </button>
               </div>
 
               <div className="form-actions" style={{ gridColumn: '1 / -1' }}>
@@ -569,3 +790,28 @@ export default function ProfilePage({ userId = null, onVoltar }) {
     </div>
   );
 }
+
+const LINGUAGENS_SUGERIDAS = [
+  { nome: 'JavaScript', cor: '#a58b2f', fundo: '#a58b2f16' },
+  { nome: 'TypeScript', cor: '#657fa8', fundo: '#657fa816' },
+  { nome: 'Java', cor: '#b36d4a', fundo: '#b36d4a16' },
+  { nome: 'Python', cor: '#6d89a6', fundo: '#6d89a616' },
+  { nome: 'C', cor: '#7f8b99', fundo: '#7f8b9916' },
+  { nome: 'C++', cor: '#718fae', fundo: '#718fae16' },
+  { nome: 'C#', cor: '#7b72a6', fundo: '#7b72a616' },
+  { nome: 'PHP', cor: '#8584a6', fundo: '#8584a616' },
+  { nome: 'Ruby', cor: '#b56d68', fundo: '#b56d6816' },
+  { nome: 'Go', cor: '#5e9ba6', fundo: '#5e9ba616' },
+  { nome: 'Rust', cor: '#a38d7e', fundo: '#a38d7e16' },
+  { nome: 'Swift', cor: '#b67a6d', fundo: '#b67a6d16' },
+  { nome: 'Kotlin', cor: '#8173a8', fundo: '#8173a816' },
+  { nome: 'React', cor: '#6599a8', fundo: '#6599a816' },
+  { nome: 'Node.js', cor: '#7e9876', fundo: '#7e987616' },
+  { nome: 'HTML', cor: '#b37b67', fundo: '#b37b6716' },
+  { nome: 'CSS', cor: '#6d8da9', fundo: '#6d8da916' },
+  { nome: 'SQL', cor: '#687f96', fundo: '#687f9616' },
+];
+
+const encontrarCorLinguagem = (linguagem) =>
+  LINGUAGENS_SUGERIDAS.find((item) => item.nome.toLowerCase() === String(linguagem).toLowerCase())
+  ?? { nome: linguagem, cor: '#25d0a6', fundo: '#25d0a622' };
