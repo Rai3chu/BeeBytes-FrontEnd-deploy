@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom'; 
 import { useTarefas } from '../hooks/useTarefas';
 import KanbanBoard from '../components/KanbanBoard';
 import TaskModal from '../components/TaskModal';
@@ -8,6 +8,7 @@ import ProjectChat from '../components/ProjectChat';
 import MeusProjetos from '../components/MeusProjetos';
 import FeedbackPanel from '../components/FeedbackPanel';
 import { urlImagem } from '../services/api';
+import { ROUTES } from '../routes'; 
 import './ProjectPage.css';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8080';
@@ -33,6 +34,7 @@ async function lerMensagemErro(res) {
 
 export default function ProjectPage() {
   const { idProjeto } = useParams();
+  const navigate = useNavigate(); 
   const {
     tarefas, carregando, erro, idLider,
     criarTarefa, moverTarefa, salvarPullRequest, verificarPullRequest,
@@ -49,7 +51,7 @@ export default function ProjectPage() {
 
   // Encerramento do projeto
   const [statusProjeto, setStatusProjeto] = useState(null); // { status, motivoCancelamento, ... }
-  const [confirmando, setConfirmando] = useState(null);     // 'finalizar' | 'cancelar' | null
+  const [confirmando, setConfirmando] = useState(null);     // 'finalizar' | 'cancelar' | 'excluir' | null
   const [motivo, setMotivo] = useState('');
   const [erroEncerrar, setErroEncerrar] = useState('');
   const [enviando, setEnviando] = useState(false);
@@ -185,6 +187,7 @@ export default function ProjectPage() {
     setErroEncerrar('');
   };
 
+  // Concluir ou cancelar (usa 'confirmando' como parte da URL: finalizar | cancelar)
   const encerrar = async () => {
     setEnviando(true);
     setErroEncerrar('');
@@ -210,6 +213,24 @@ export default function ProjectPage() {
     }
   };
 
+  // excluir projeto cancelado
+  const excluir = async () => {
+    setEnviando(true);
+    setErroEncerrar('');
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch(`${API_BASE}/api/projetos/${idProjeto}`, {
+        method: 'DELETE',
+        headers: { ...(token && { Authorization: `Bearer ${token}` }) },
+      });
+      if (!res.ok) throw new Error(await lerMensagemErro(res));
+      navigate(ROUTES.projects); // volta para "Meus projetos"
+    } catch (e) {
+      setErroEncerrar(e.message);
+      setEnviando(false); // só libera o botão em caso de erro; em sucesso a página sai
+    }
+  };
+
   return (
     <div className="project-page project-page-wide">
       <header className="project-header">
@@ -232,6 +253,17 @@ export default function ProjectPage() {
             : `🚫 Este projeto foi cancelado${
                 statusProjeto.motivoCancelamento ? `: ${statusProjeto.motivoCancelamento}` : '.'
               }`}
+
+          {/*só o líder, e só em projeto cancelado */}
+          {ehLider && statusProjeto.status === 'CANCELADO' && (
+            <button
+              className="task-btn task-btn-perigo"
+              style={{ marginLeft: '12px' }}
+              onClick={() => setConfirmando('excluir')}
+            >
+              Excluir projeto
+            </button>
+          )}
         </div>
       )}
 
@@ -326,13 +358,21 @@ export default function ProjectPage() {
       )}
 
       {/* =========================================
-          MODAL DE CONFIRMAÇÃO (CONCLUIR/CANCELAR)
+          MODAL DE CONFIRMAÇÃO (CONCLUIR/CANCELAR/EXCLUIR)
           ========================================= */}
       {confirmando && (
         <div className="modal-overlay modal-blur" onClick={fecharConfirmacao}>
           <div className="modal-box" onClick={(e) => e.stopPropagation()}>
-            <h3>{confirmando === 'finalizar' ? 'Concluir projeto?' : 'Cancelar projeto?'}</h3>
-            <p>Essa ação não pode ser desfeita e o quadro ficará somente para leitura.</p>
+            <h3>
+              {confirmando === 'finalizar' && 'Concluir projeto?'}
+              {confirmando === 'cancelar' && 'Cancelar projeto?'}
+              {confirmando === 'excluir' && 'Excluir projeto?'}
+            </h3>
+            <p>
+              {confirmando === 'excluir'
+                ? 'O projeto e todos os seus dados serão apagados permanentemente.'
+                : 'Essa ação não pode ser desfeita e o quadro ficará somente para leitura.'}
+            </p>
 
             {confirmando === 'cancelar' && (
               <textarea
@@ -351,9 +391,9 @@ export default function ProjectPage() {
                 Voltar
               </button>
               <button
-                className={`task-btn ${confirmando === 'cancelar' ? 'task-btn-perigo' : 'task-btn-ok'}`}
+                className={`task-btn ${confirmando === 'finalizar' ? 'task-btn-ok' : 'task-btn-perigo'}`}
                 disabled={enviando || (confirmando === 'cancelar' && !motivo.trim())}
-                onClick={encerrar}
+                onClick={confirmando === 'excluir' ? excluir : encerrar}
               >
                 {enviando ? 'A salvar...' : 'Confirmar'}
               </button>
