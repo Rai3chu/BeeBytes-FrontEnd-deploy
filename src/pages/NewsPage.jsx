@@ -1,10 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { useNavigate } from 'react-router-dom';
 import './NewsPage.css';
 import ProfileWidget from '../components/ProfileWidget';
 import Avatar from '../components/Avatar';
 import { urlImagem } from '../services/api';
 import SeloFixado from '../components/SeloFixado';
+import { ROUTES } from '../routes';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8080';
 const POSTS_URL = `${API_BASE}/api/postagens`;
@@ -91,14 +93,30 @@ const normalizarPost = (p) => {
   };
 };
 
-const normalizarNoticia = (n) => ({
-  id: n.idNoticia ?? n.id,
-  titulo: n.titulo ?? '',
-  conteudo: n.conteudo ?? '',
-  dataPostagem: n.dataPostagem ?? n.dataCriacao ?? null,
-  idCriador: n.idCriador ?? null,
-  imagemUrl: n.imagemUrl || null,
-});
+const normalizarNoticia = (n) => {
+  // O autor pode vir como objeto aninhado (igual às postagens) ou como campos soltos
+  const autorObj = n.autor && typeof n.autor === 'object' ? n.autor : {};
+  const nomeAutor =
+    autorObj.nome ??
+    (typeof n.autor === 'string' ? n.autor : null) ??
+    n.nomeAutor ??
+    n.nomeCriador ??
+    n.autorNome ??
+    null;
+  const fotoAutor =
+    autorObj.fotoUrl ?? autorObj.fotoPerfil ?? n.fotoAutor ?? n.fotoCriador ?? null;
+
+  return {
+    id: n.idNoticia ?? n.id,
+    titulo: n.titulo ?? '',
+    conteudo: n.conteudo ?? '',
+    dataPostagem: n.dataPostagem ?? n.dataCriacao ?? null,
+    idCriador: n.idCriador ?? autorObj.id ?? autorObj.idUsuario ?? null,
+    author: nomeAutor,
+    avatar: resolverFoto(fotoAutor),
+    imagemUrl: n.imagemUrl || null,
+  };
+};
 
 // Normaliza o cargo para texto simples em maiúsculas.
 // Aceita número (1, 2), string ("NOTICIARIO", "ADMIN") ou objeto ({ id, nome, ... }).
@@ -145,6 +163,28 @@ const normalizarComentario = (c) => {
     createdAt: c.dataCriacao ?? c.dataComentario ?? c.criadoEm,
   };
 };
+
+/* ---------- Nome/foto do autor clicáveis ----------
+   Com id: vira um botão que abre o perfil.
+   Sem id: aparece só como texto, sem link. */
+function AutorLink({ id, nome, onAbrir, className, children }) {
+  if (id == null) {
+    return children
+      ? <span className={className}>{children}</span>
+      : <strong className={className}>{nome}</strong>;
+  }
+
+  return (
+    <button
+      type="button"
+      className={`author-link ${className}`}
+      onClick={() => onAbrir(id)}
+      title={`Ver perfil de ${nome}`}
+    >
+      {children ?? nome}
+    </button>
+  );
+}
 
 /* ---------- Seletor de imagem com pré-visualização ---------- */
 function SeletorImagem({ arquivo, onChange, disabled }) {
@@ -327,10 +367,17 @@ function ComentariosModal({ post, usuario, onFechar, onCriado }) {
 
 /* ---------- Página ---------- */
 export default function NewsPage({ onAbrirPerfil }) {
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('posts'); // 'posts' ou 'tech'
 
   const [menuAbertoId, setMenuAbertoId] = useState(null);
   const [menuNoticiaAbertoId, setMenuNoticiaAbertoId] = useState(null);
+
+  // Abre o perfil de outro usuário (usado ao clicar no nome/foto do autor)
+  const abrirPerfil = (idUsuario) => {
+    if (idUsuario == null) return;
+    navigate(ROUTES.profileById(idUsuario));
+  };
 
   const handleDeletarPost = async (id, e) => {
     // Só chama o stopPropagation se o evento existir
@@ -428,6 +475,21 @@ export default function NewsPage({ onAbrirPerfil }) {
     (noticia.idCriador != null &&
       usuario.id != null &&
       String(noticia.idCriador) === String(usuario.id));
+
+  // Nome, foto e id de quem publicou a notícia.
+  // Se o back não mandar o nome e a notícia for do próprio usuário logado, usa os dados dele.
+  const autorDaNoticia = (noticia) => {
+    const ehMinha =
+      noticia.idCriador != null &&
+      usuario.id != null &&
+      String(noticia.idCriador) === String(usuario.id);
+
+    return {
+      id: noticia.idCriador,
+      nome: noticia.author || (ehMinha ? usuario.nome : null) || 'Autor',
+      foto: noticia.avatar || (ehMinha ? usuario.foto : null),
+    };
+  };
 
   const postComentarios = posts.find((p) => p.id === idComentarios);
 
@@ -783,59 +845,87 @@ export default function NewsPage({ onAbrirPerfil }) {
               ) : (
                 <div className="bee-news-list">
                   {noticias.length > 0 ? (
-                    noticias.map((noticia) => (
-                      <article className="bee-news-card" key={noticia.id}>
-                        <div
-                          className="bee-news-meta"
-                          style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
-                        >
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                            <span className="bee-news-label">NOTÍCIA</span>
-                            {noticia.dataPostagem && (
-                              <span>{formatarTempo(noticia.dataPostagem)}</span>
+                    noticias.map((noticia) => {
+                      const autor = autorDaNoticia(noticia);
+
+                      return (
+                        <article className="bee-news-card" key={noticia.id}>
+                          {/* Cabeçalho: autor (clicável) + menu de opções */}
+                          <div className="bee-news-header">
+                            <div className="post-header-info">
+                              <AutorLink
+                                id={autor.id}
+                                nome={autor.nome}
+                                onAbrir={abrirPerfil}
+                                className="author-link-avatar"
+                              >
+                                <Avatar
+                                  src={autor.foto}
+                                  nome={autor.nome}
+                                  className="post-user-avatar"
+                                />
+                              </AutorLink>
+
+                              <div>
+                                <h4>
+                                  <AutorLink
+                                    id={autor.id}
+                                    nome={autor.nome}
+                                    onAbrir={abrirPerfil}
+                                    className="author-link-name"
+                                  />
+                                </h4>
+                                <div className="bee-news-meta">
+                                  <span className="bee-news-label">NOTÍCIA</span>
+                                  {noticia.dataPostagem && (
+                                    <span>{formatarTempo(noticia.dataPostagem)}</span>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+
+                            {podeDeletarNoticia(noticia) && (
+                              <div className="post-options-menu" style={{ position: 'relative' }}>
+                                <button
+                                  className="options-dots-btn"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setMenuNoticiaAbertoId(
+                                      menuNoticiaAbertoId === noticia.id ? null : noticia.id
+                                    );
+                                  }}
+                                  title="Opções"
+                                >
+                                  &#8942;
+                                </button>
+
+                                {menuNoticiaAbertoId === noticia.id && (
+                                  <div className="options-dropdown">
+                                    <button
+                                      className="delete-post-btn"
+                                      onClick={(e) => handleDeletarNoticia(noticia.id, e)}
+                                    >
+                                      Deletar notícia
+                                    </button>
+                                  </div>
+                                )}
+                              </div>
                             )}
                           </div>
 
-                          {podeDeletarNoticia(noticia) && (
-                            <div className="post-options-menu" style={{ position: 'relative' }}>
-                              <button
-                                className="options-dots-btn"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setMenuNoticiaAbertoId(
-                                    menuNoticiaAbertoId === noticia.id ? null : noticia.id
-                                  );
-                                }}
-                                title="Opções"
-                              >
-                                &#8942;
-                              </button>
-
-                              {menuNoticiaAbertoId === noticia.id && (
-                                <div className="options-dropdown">
-                                  <button
-                                    className="delete-post-btn"
-                                    onClick={(e) => handleDeletarNoticia(noticia.id, e)}
-                                  >
-                                    Deletar notícia
-                                  </button>
-                                </div>
-                              )}
-                            </div>
+                          <h2 className="bee-news-title">{noticia.titulo}</h2>
+                          {noticia.imagemUrl && (
+                            <img
+                              className="news-image"
+                              src={noticia.imagemUrl}
+                              alt={noticia.titulo}
+                              loading="lazy"
+                            />
                           )}
-                        </div>
-                        <h2 className="bee-news-title">{noticia.titulo}</h2>
-                        {noticia.imagemUrl && (
-                          <img
-                            className="news-image"
-                            src={noticia.imagemUrl}
-                            alt={noticia.titulo}
-                            loading="lazy"
-                          />
-                        )}
-                        <p className="bee-news-body">{noticia.conteudo}</p>
-                      </article>
-                    ))
+                          <p className="bee-news-body">{noticia.conteudo}</p>
+                        </article>
+                      );
+                    })
                   ) : (
                     !erroNoticias && (
                       <p className="loading-text">Ainda não há notícias publicadas.</p>
