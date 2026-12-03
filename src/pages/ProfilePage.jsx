@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Avatar from '../components/Avatar';
 import ProjectCard from '../components/ProjectCard';
 import Selo from '../components/Selo';
+import SeloFixado from '../components/SeloFixado';
 import { ORDEM_TIPOS, tituloSelo } from '../tutorials/selos';
 import './ProfilePage.css';
 import {
@@ -400,10 +401,10 @@ export default function ProfilePage({ userId = null, onVoltar }) {
   const githubUrl = normalizarLink(perfil.linkGithub);
   const linkedinUrl = normalizarLink(perfil.linkLinkedIn);
 
-  // durante a edição mostra a prévia da escolha; fora dela, o selo realmente fixado
-  const seloFixado = editing
-    ? selos.find((s) => s.tipo === seloEscolhido) ?? null
-    : selos.find((s) => s.fixado) ?? null;
+  const tipoFixadoAtual = selos.find((s) => s.fixado)?.tipo ?? '';
+  // só mostra prévia manual quando, na edição, a escolha difere do selo fixado
+  const mudouSelo = editing && seloEscolhido !== tipoFixadoAtual;
+  const seloPrevia = mudouSelo ? selos.find((s) => s.tipo === seloEscolhido) ?? null : null;
 
   return (
     <div className="nav-panel profile-page">
@@ -419,11 +420,15 @@ export default function ProfilePage({ userId = null, onVoltar }) {
         <div className="profile-meta">
           <div className="profile-name-row">
             <h2>{perfil.nome || 'Usuário'}</h2>
-            {seloFixado && (
-              <span title={tituloSelo(seloFixado.tipo, seloFixado.stack)}>
-                <Selo tipo={seloFixado.tipo} stack={seloFixado.stack} conquistado tamanho={44} />
-              </span>
-            )}
+            {mudouSelo ? (
+               seloPrevia && (
+                 <span title={tituloSelo(seloPrevia.tipo, seloPrevia.stack)}>
+                   <Selo tipo={seloPrevia.tipo} stack={seloPrevia.stack} conquistado tamanho={44} />
+                 </span>
+               )
+             ) : (
+               <SeloFixado key={tipoFixadoAtual || 'nenhum'} idUsuario={perfil.id} tamanho={44} />
+             )}
           </div>
           {isOwner && perfil.email && <p>{perfil.email}</p>}
           {(githubUrl || linkedinUrl) && (
